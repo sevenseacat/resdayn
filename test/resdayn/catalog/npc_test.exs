@@ -7,6 +7,7 @@ defmodule Resdayn.Catalog.NPCTest do
       # so trained_skills (many_to_many via trained_skill_values) should only return 3 skills
       npc =
         Ash.get!(Resdayn.Catalog.World.NPC, "qorwynn",
+          tenant: tenant(),
           load: [:trained_skill_values, :trained_skills]
         )
 

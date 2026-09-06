@@ -3,8 +3,10 @@ defmodule Resdayn.Catalog.SkillTest do
 
   describe "`trainers` relationship" do
     def trainer_names(id) do
-      skill = Ash.get!(Resdayn.Catalog.Characters.Skill, id, load: [trainers: :npc])
-      Enum.map(skill.trainers, & to_string(&1.npc.id))
+      skill =
+        Ash.get!(Resdayn.Catalog.Characters.Skill, id, load: [trainers: :npc], tenant: tenant())
+
+      Enum.map(skill.trainers, &to_string(&1.npc.id))
     end
 
     test "Armorer trainers - only three in the whole game" do

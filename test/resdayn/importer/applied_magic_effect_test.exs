@@ -43,7 +43,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       assert result.type == :record
       assert result.resource == Resdayn.Catalog.Mechanics.AppliedMagicEffect
@@ -98,7 +98,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       assert length(result.records) == 1
       [effect] = result.records
@@ -147,7 +147,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       assert length(result.records) == 1
       [effect] = result.records
@@ -210,7 +210,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       assert length(result.records) == 3
 
@@ -296,7 +296,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       assert length(result.records) == 3
 
@@ -342,7 +342,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       [effect] = result.records
       assert effect.magic_effect_id == "21:5:"
@@ -386,7 +386,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       [effect] = result.records
       assert effect.magic_effect_id == "17::3"
@@ -408,7 +408,7 @@ defmodule Resdayn.Importer.AppliedMagicEffectTest do
         }
       ]
 
-      result = AppliedMagicEffectImporter.process(records, [])
+      result = AppliedMagicEffectImporter.process(records, prefix: tenant())
 
       assert result.records == []
     end

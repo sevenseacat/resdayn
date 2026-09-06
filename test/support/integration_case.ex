@@ -10,10 +10,24 @@ defmodule Resdayn.IntegrationCase do
 
       use Resdayn.IntegrationCase
 
+      test "..." do
+        Ash.get!(Skill, 1, tenant: tenant())
+      end
+
+  The corpus is imported into the `"preset_test"` schema rather than `public`,
+  because every catalog resource is scoped to a load order preset. Reads have
+  to name that tenant — there is no fallback, by design.
+
   Note: Integration tests cannot be async because they share the imported data.
   """
 
   use ExUnit.CaseTemplate
+
+  alias Resdayn.Catalog.Presets.Preset
+
+  @preset_id "test"
+  @tenant "preset_#{@preset_id}"
+  @filenames ["Morrowind.esm", "Tribunal.esm"]
 
   using do
     quote do
@@ -27,6 +41,11 @@ defmodule Resdayn.IntegrationCase do
       @moduletag :integration
     end
   end
+
+  @doc """
+  The schema the test corpus lives in. Pass as `tenant:` to every Ash call.
+  """
+  def tenant, do: @tenant
 
   setup_all do
     ensure_morrowind_imported()
@@ -73,17 +92,35 @@ defmodule Resdayn.IntegrationCase do
   end
 
   defp do_import do
-    # Truncate all tables before importing
+    # Creating the preset creates its schema and runs the tenant migrations
+    ensure_preset()
     truncate_all_tables()
 
-    # Run the import
     # Include Tribunal to get quest updates (named/finish/restart)
-    Resdayn.Importer.Runner.run("Morrowind.esm")
-    Resdayn.Importer.Runner.run("Tribunal.esm")
+    Enum.each(@filenames, &Resdayn.Importer.Runner.run(&1, tenant: @tenant))
 
     # Collate QuestVersions by name into player-concept Quest records, matching
     # what the import_catalog mix task does after the per-file imports.
-    Resdayn.Importer.Record.Quest.collate()
+    Resdayn.Importer.Record.Quest.collate(@tenant)
+  end
+
+  defp ensure_preset do
+    case Ash.get(Preset, @preset_id) do
+      {:ok, _preset} ->
+        :ok
+
+      {:error, _} ->
+        Preset
+        # Claims a subdomain rather than leaving it nil, so the one bare-domain
+        # preset stays available for tests that exercise it.
+        |> Ash.Changeset.for_create(:create, %{
+          id: @preset_id,
+          name: "Test",
+          subdomain: @preset_id,
+          filenames: @filenames
+        })
+        |> Ash.create!()
+    end
   end
 
   @doc """
@@ -104,15 +141,17 @@ defmodule Resdayn.IntegrationCase do
   end
 
   defp truncate_all_tables do
-    # Get all table names from public schema
     %{rows: rows} =
-      Resdayn.Repo.query!("""
-        SELECT tablename FROM pg_tables
-        WHERE schemaname = 'public'
-        AND tablename != 'schema_migrations'
-      """)
+      Resdayn.Repo.query!(
+        """
+          SELECT tablename FROM pg_tables
+          WHERE schemaname = $1
+          AND tablename != 'schema_migrations'
+        """,
+        [@tenant]
+      )
 
-    tables = rows |> List.flatten() |> Enum.join(", ")
+    tables = rows |> List.flatten() |> Enum.map_join(", ", &~s|"#{@tenant}"."#{&1}"|)
 
     if tables != "" do
       Resdayn.Repo.query!("TRUNCATE #{tables} CASCADE")

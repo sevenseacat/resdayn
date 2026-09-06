@@ -10,13 +10,16 @@ defmodule Resdayn.QuestAnalyzerTest do
   alias Resdayn.Catalog.QuestAnalysis.ActorInvolvement
 
   setup do
-    Resdayn.Repo.query!("TRUNCATE actor_involvements, item_involvements, transitions")
+    Resdayn.Repo.query!(
+      "TRUNCATE #{tenant()}.actor_involvements, #{tenant()}.item_involvements, #{tenant()}.transitions"
+    )
+
     :ok
   end
 
   describe "run/1" do
     test "persists actor involvements for a filtered quest set" do
-      counts = Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"])
+      counts = Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"], tenant())
 
       assert counts.actor_involvements > 0
 
@@ -27,18 +30,18 @@ defmodule Resdayn.QuestAnalyzerTest do
         |> Ash.Query.filter(
           quest_version_id == "a1_4_muzgobinformant" and npc_id == "caius cosades"
         )
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       reasons = caius_rows |> Enum.map(& &1.reason) |> Enum.uniq() |> Enum.sort()
       assert :dialogue_speaker in reasons
     end
 
     test "exposes related_npcs as a loadable calculation on the quest concept" do
-      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"])
+      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"], tenant())
 
       quest =
         Resdayn.Catalog.Dialogue.QuestVersion
-        |> Ash.get!("A1_4_MuzgobInformant", load: [quest: :related_npcs])
+        |> Ash.get!("A1_4_MuzgobInformant", load: [quest: :related_npcs], tenant: tenant())
         |> Map.fetch!(:quest)
 
       refute Enum.empty?(quest.related_npcs)
@@ -59,11 +62,11 @@ defmodule Resdayn.QuestAnalyzerTest do
     end
 
     test "exposes related_items as a loadable calculation on the quest concept" do
-      Resdayn.QuestAnalyzer.run(["MV_DeadTaxman"])
+      Resdayn.QuestAnalyzer.run(["MV_DeadTaxman"], tenant())
 
       quest =
         Resdayn.Catalog.Dialogue.QuestVersion
-        |> Ash.get!("MV_DeadTaxman", load: [quest: :related_items])
+        |> Ash.get!("MV_DeadTaxman", load: [quest: :related_items], tenant: tenant())
         |> Map.fetch!(:quest)
 
       refute Enum.empty?(quest.related_items)
@@ -84,11 +87,12 @@ defmodule Resdayn.QuestAnalyzerTest do
     end
 
     test "counts and sorts quests by involved actor headcount" do
-      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"])
+      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"], tenant())
 
       quest =
         Resdayn.Catalog.Dialogue.QuestVersion
         |> Ash.get!("A1_4_MuzgobInformant",
+          tenant: tenant(),
           load: [quest: [:npc_count, :creature_count, :actor_count]]
         )
         |> Map.fetch!(:quest)
@@ -101,7 +105,7 @@ defmodule Resdayn.QuestAnalyzerTest do
         Resdayn.Catalog.Dialogue.Quest
         |> Ash.Query.sort(actor_count: :desc)
         |> Ash.Query.load(:actor_count)
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       counts = Enum.map(sorted, & &1.actor_count)
       assert counts == Enum.sort(counts, :desc)
@@ -109,9 +113,13 @@ defmodule Resdayn.QuestAnalyzerTest do
     end
 
     test "exposes related_quests as a loadable calculation on an NPC" do
-      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"])
+      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"], tenant())
 
-      npc = Ash.get!(Resdayn.Catalog.World.NPC, "caius cosades", load: :related_quests)
+      npc =
+        Ash.get!(Resdayn.Catalog.World.NPC, "caius cosades",
+          load: :related_quests,
+          tenant: tenant()
+        )
 
       refute Enum.empty?(npc.related_quests)
 
@@ -131,9 +139,13 @@ defmodule Resdayn.QuestAnalyzerTest do
     end
 
     test "exposes related_quest_count on an NPC" do
-      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"])
+      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"], tenant())
 
-      npc = Ash.get!(Resdayn.Catalog.World.NPC, "caius cosades", load: [:related_quest_count])
+      npc =
+        Ash.get!(Resdayn.Catalog.World.NPC, "caius cosades",
+          load: [:related_quest_count],
+          tenant: tenant()
+        )
 
       # Only this one quest was analyzed, so there's a single distinct related
       # quest — even though the NPC has multiple involvement rows for it (one
@@ -147,11 +159,11 @@ defmodule Resdayn.QuestAnalyzerTest do
       # rows for this quest. Walking through `transitions` (which depends only
       # on the `Journal X N` call site, not on speaker resolution) restores the
       # topic.
-      Resdayn.QuestAnalyzer.run(["MT_WritGalasa"])
+      Resdayn.QuestAnalyzer.run(["MT_WritGalasa"], tenant())
 
       quest =
         Resdayn.Catalog.Dialogue.QuestVersion
-        |> Ash.get!("MT_WritGalasa", load: [quest: :related_dialogue_topics])
+        |> Ash.get!("MT_WritGalasa", load: [quest: :related_dialogue_topics], tenant: tenant())
         |> Map.fetch!(:quest)
 
       topics =
@@ -161,10 +173,11 @@ defmodule Resdayn.QuestAnalyzerTest do
     end
 
     test "Topic.related_quests surfaces quests gated by faction-only speakers" do
-      Resdayn.QuestAnalyzer.run(["MT_WritGalasa"])
+      Resdayn.QuestAnalyzer.run(["MT_WritGalasa"], tenant())
 
       topic =
         Ash.get!(Resdayn.Catalog.Dialogue.Topic, "galasa uvayn",
+          tenant: tenant(),
           load: [:related_quests, :related_quest_count]
         )
 
@@ -174,11 +187,11 @@ defmodule Resdayn.QuestAnalyzerTest do
     end
 
     test "is idempotent" do
-      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"])
-      first = Ash.count!(ActorInvolvement)
+      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"], tenant())
+      first = Ash.count!(ActorInvolvement, tenant: tenant())
 
-      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"])
-      second = Ash.count!(ActorInvolvement)
+      Resdayn.QuestAnalyzer.run(["A1_4_MuzgobInformant"], tenant())
+      second = Ash.count!(ActorInvolvement, tenant: tenant())
 
       assert first == second
     end

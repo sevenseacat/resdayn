@@ -20,7 +20,7 @@ defmodule Resdayn.QuestAnalyzer.Extractor.Transitions.Preconditions.NarrowTest d
   alias Resdayn.QuestAnalyzer.Extractor.Transitions.Preconditions.Narrow
 
   setup_all do
-    data = LoadedData.load()
+    data = LoadedData.load([], tenant())
     rows = data |> Extractor.Transitions.discover() |> Narrow.apply(data)
     {:ok, rows: rows}
   end

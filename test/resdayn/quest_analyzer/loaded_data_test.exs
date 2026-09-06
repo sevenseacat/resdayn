@@ -8,7 +8,7 @@ defmodule Resdayn.QuestAnalyzer.LoadedDataTest do
   alias Resdayn.QuestAnalyzer.LoadedData
 
   setup_all do
-    {:ok, data: LoadedData.load()}
+    {:ok, data: LoadedData.load([], tenant())}
   end
 
   describe "load/0" do
@@ -40,7 +40,7 @@ defmodule Resdayn.QuestAnalyzer.LoadedDataTest do
 
   describe "load/1" do
     test "filters quest versions to the given ids" do
-      data = LoadedData.load(["A1_4_MuzgobInformant"])
+      data = LoadedData.load(["A1_4_MuzgobInformant"], tenant())
       assert Map.keys(data.quest_versions) == ["a1_4_muzgobinformant"]
     end
   end

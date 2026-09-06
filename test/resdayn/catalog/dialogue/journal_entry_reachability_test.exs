@@ -16,13 +16,13 @@ defmodule Resdayn.Catalog.Dialogue.JournalEntryReachabilityTest do
   alias Resdayn.QuestAnalyzer.Extractor.Transitions.Preconditions.Narrow
 
   setup do
-    Resdayn.Repo.query!("TRUNCATE transitions")
-    data = LoadedData.load(["MV_SlaveMule", "MV_DeadTaxman", "A1_4_MuzgobInformant"])
+    Resdayn.Repo.query!("TRUNCATE #{tenant()}.transitions")
+    data = LoadedData.load(["MV_SlaveMule", "MV_DeadTaxman", "A1_4_MuzgobInformant"], tenant())
 
     data
     |> Extractor.Transitions.discover()
     |> Narrow.apply(data)
-    |> Persister.transitions()
+    |> Persister.transitions(tenant())
 
     :ok
   end
@@ -50,7 +50,7 @@ defmodule Resdayn.Catalog.Dialogue.JournalEntryReachabilityTest do
     JournalEntry
     |> Ash.Query.filter(quest_version_id == ^quest_version_id)
     |> Ash.Query.load(:reachable)
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant())
     |> Enum.reject(& &1.reachable)
     |> Enum.map(& &1.index)
     |> Enum.sort()
@@ -60,6 +60,6 @@ defmodule Resdayn.Catalog.Dialogue.JournalEntryReachabilityTest do
     JournalEntry
     |> Ash.Query.filter(quest_version_id == ^quest_version_id and index == ^index)
     |> Ash.Query.load(:reachable)
-    |> Ash.read_one!()
+    |> Ash.read_one!(tenant: tenant())
   end
 end

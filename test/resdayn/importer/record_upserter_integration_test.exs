@@ -61,30 +61,30 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "GameSetting" do
     test "imports correct count" do
-      count = Ash.count!(GameSetting)
+      count = Ash.count!(GameSetting, tenant: tenant())
       assert count == 1521
     end
 
     test "imports string values correctly" do
-      setting = Ash.get!(GameSetting, "sMonthMorningstar")
+      setting = Ash.get!(GameSetting, "sMonthMorningstar", tenant: tenant())
       assert setting.value == %Ash.Union{type: :string, value: "Morning Star"}
       assert setting.source_file_ids == ["Morrowind.esm"]
     end
 
     test "imports integer values correctly" do
-      setting = Ash.get!(GameSetting, "iMaxActivateDist")
+      setting = Ash.get!(GameSetting, "iMaxActivateDist", tenant: tenant())
       assert setting.value == %Ash.Union{type: :integer, value: 192}
     end
 
     test "imports float values correctly" do
-      setting = Ash.get!(GameSetting, "fMagicItemRechargePerSecond")
+      setting = Ash.get!(GameSetting, "fMagicItemRechargePerSecond", tenant: tenant())
       assert setting.value == %Ash.Union{type: :float, value: 0.05}
     end
   end
 
   describe "Attribute" do
     test "imports all 8 attributes" do
-      count = Ash.count!(Attribute)
+      count = Ash.count!(Attribute, tenant: tenant())
       assert count == 8
     end
 
@@ -100,7 +100,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
         {7, "Luck"}
       ]
 
-      actual = Ash.read!(Attribute)
+      actual = Ash.read!(Attribute, tenant: tenant())
 
       for {id, name} <- expected do
         attr = Enum.find(actual, &(&1.id == id))
@@ -113,31 +113,31 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "GlobalVariable" do
     test "imports correct count" do
-      count = Ash.count!(GlobalVariable)
+      count = Ash.count!(GlobalVariable, tenant: tenant())
       assert count == 106
     end
 
     test "imports integer values correctly" do
-      setting = Ash.get!(GlobalVariable, "NPCVoiceDistance")
+      setting = Ash.get!(GlobalVariable, "NPCVoiceDistance", tenant: tenant())
       assert setting.value == %Ash.Union{type: :integer, value: 750}
       assert setting.source_file_ids == ["Morrowind.esm"]
     end
 
     test "imports float values correctly" do
-      setting = Ash.get!(GlobalVariable, "GameHour")
+      setting = Ash.get!(GlobalVariable, "GameHour", tenant: tenant())
       assert setting.value == %Ash.Union{type: :float, value: 9.0}
     end
   end
 
   describe "Skill" do
     test "imports all 27 skills" do
-      count = Ash.count!(Skill)
+      count = Ash.count!(Skill, tenant: tenant())
       assert count == 27
     end
 
     test "imports skill data correctly" do
       # Block skill
-      skill = Ash.get!(Skill, 0)
+      skill = Ash.get!(Skill, 0, tenant: tenant())
       assert skill.name == "Block"
       assert skill.specialization == :combat
       # Agility
@@ -149,12 +149,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Script" do
     test "imports correct count" do
-      count = Ash.count!(Script)
+      count = Ash.count!(Script, tenant: tenant())
       assert count == 883
     end
 
     test "imports script data correctly" do
-      script = Ash.get!(Script, "ajiraScript")
+      script = Ash.get!(Script, "ajiraScript", tenant: tenant())
       assert String.starts_with?(script.text, "Begin ajiraScript\n\nshort doOnce")
       assert script.local_variables == ["doOnce", "gemInDesk", "NoLore"]
       assert script.start_script == false
@@ -164,12 +164,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "MagicEffectTemplate" do
     test "imports all magic effect templates" do
-      count = Ash.count!(MagicEffectTemplate)
+      count = Ash.count!(MagicEffectTemplate, tenant: tenant())
       assert count == 138
     end
 
     test "imports magic effect template data correctly" do
-      template = Ash.get!(MagicEffectTemplate, 14)
+      template = Ash.get!(MagicEffectTemplate, 14, tenant: tenant())
 
       assert template.game_setting_id == Ash.CiString.new("sEffectFireDamage")
       assert template.base_cost == 5
@@ -188,13 +188,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     test "imports unique magic effect combinations" do
       # MagicEffect represents unique (template_id, skill_id, attribute_id) combinations
       # from all sources (ingredients, potions, spells, enchantments)
-      count = Ash.count!(MagicEffect)
+      count = Ash.count!(MagicEffect, tenant: tenant())
       assert count > 138, "Should have more unique combinations than base templates"
     end
 
     test "imports magic effect data correctly" do
       # Fire Damage has template_id 14, no skill or attribute
-      effect = Ash.get!(MagicEffect, "14::")
+      effect = Ash.get!(MagicEffect, "14::", tenant: tenant())
 
       assert effect.template_id == 14
       assert effect.skill_id == nil
@@ -203,7 +203,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
     test "imports skill-based magic effect correctly" do
       # Fortify Skill (21) with Alchemy skill (15)
-      effect = Ash.get!(MagicEffect, "21:15:")
+      effect = Ash.get!(MagicEffect, "21:15:", tenant: tenant())
 
       assert effect.template_id == 21
       assert effect.skill_id == 15
@@ -212,7 +212,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
     test "imports attribute-based magic effect correctly" do
       # Fortify Attribute (79) with Strength attribute (0)
-      effect = Ash.get!(MagicEffect, "79::0")
+      effect = Ash.get!(MagicEffect, "79::0", tenant: tenant())
 
       assert effect.template_id == 79
       assert effect.skill_id == nil
@@ -222,12 +222,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Class" do
     test "imports correct count" do
-      count = Ash.count!(Class)
+      count = Ash.count!(Class, tenant: tenant())
       assert count == 82
     end
 
     test "imports class data correctly" do
-      class = Ash.get!(Class, "Warrior")
+      class = Ash.get!(Class, "Warrior", tenant: tenant())
       assert class.name == "Warrior"
       assert class.specialization == :combat
       assert class.playable == true
@@ -243,7 +243,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
     test "imports services_offered correctly" do
       # Find a class with services
-      classes = Ash.read!(Class)
+      classes = Ash.read!(Class, tenant: tenant())
       service_class = Enum.find(classes, fn c -> length(c.services_offered) > 0 end)
 
       if service_class do
@@ -254,7 +254,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "ClassSkill" do
     test "imports correct count" do
-      count = Ash.count!(Resdayn.Catalog.Characters.Class.Skill)
+      count = Ash.count!(Resdayn.Catalog.Characters.Class.Skill, tenant: tenant())
       # 82 classes * 10 skills each (5 major + 5 minor) = 820
       assert count == 820
     end
@@ -265,7 +265,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       skills =
         Resdayn.Catalog.Characters.Class.Skill
         |> Ash.Query.filter(class_id == "Warrior")
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(skills) == 10
 
@@ -280,12 +280,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Birthsign" do
     test "imports correct count" do
-      count = Ash.count!(Birthsign)
+      count = Ash.count!(Birthsign, tenant: tenant())
       assert count == 13
     end
 
     test "imports birthsign data correctly" do
-      birthsign = Ash.get!(Birthsign, "Fay")
+      birthsign = Ash.get!(Birthsign, "Fay", tenant: tenant())
       assert birthsign.name == "The Mage"
       assert birthsign.description == "Constellation of The Mage with a Prime Aspect of Masser."
       assert birthsign.artwork_filename == "Birthsigns\\Tx_birth_mage.tga"
@@ -293,7 +293,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports spells embedded array correctly" do
-      birthsign = Ash.get!(Birthsign, "Fay")
+      birthsign = Ash.get!(Birthsign, "Fay", tenant: tenant())
       assert is_list(birthsign.spells)
       assert length(birthsign.spells) == 1
       assert hd(birthsign.spells).spell_id == Ash.CiString.new("fay ability")
@@ -306,13 +306,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Spell" do
     test "imports correct count" do
-      count = Ash.count!(Spell)
+      count = Ash.count!(Spell, tenant: tenant())
       # 1033 in file, minus 1 duplicate that gets filtered
       assert count == 1032
     end
 
     test "imports spell data correctly" do
-      spell = Ash.get!(Spell, "fireball")
+      spell = Ash.get!(Spell, "fireball", tenant: tenant())
       assert spell.name == "Fireball"
       assert spell.type == :spell
       assert spell.cost > 0
@@ -320,7 +320,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports spell effects correctly" do
-      spell = Ash.get!(Spell, "fireball", load: [:effects])
+      spell = Ash.get!(Spell, "fireball", load: [:effects], tenant: tenant())
       assert is_list(spell.effects)
       assert length(spell.effects) > 0
 
@@ -332,7 +332,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports spell_flags correctly" do
-      spells = Ash.read!(Spell)
+      spells = Ash.read!(Spell, tenant: tenant())
       autocalc_spell = Enum.find(spells, fn s -> :autocalc in s.spell_flags end)
       assert autocalc_spell != nil
     end
@@ -340,12 +340,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Enchantment" do
     test "imports correct count" do
-      count = Ash.count!(Enchantment)
+      count = Ash.count!(Enchantment, tenant: tenant())
       assert count == 753
     end
 
     test "imports enchantment data correctly" do
-      enchantment = Ash.get!(Enchantment, "bonebiter")
+      enchantment = Ash.get!(Enchantment, "bonebiter", tenant: tenant())
       assert enchantment.type == :cast_on_strike
       assert enchantment.cost >= 0
       assert enchantment.charge >= 0
@@ -353,7 +353,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports enchantment effects correctly" do
-      enchantment = Ash.get!(Enchantment, "bonebiter", load: [:effects])
+      enchantment = Ash.get!(Enchantment, "bonebiter", load: [:effects], tenant: tenant())
       assert is_list(enchantment.effects)
       assert length(enchantment.effects) > 0
 
@@ -369,12 +369,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Activator (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Activator)
+      count = Ash.count!(Activator, tenant: tenant())
       assert count == 872
     end
 
     test "imports activator data correctly" do
-      activator = Ash.get!(Activator, "tavern sign")
+      activator = Ash.get!(Activator, "tavern sign", tenant: tenant())
       assert activator.name == "Imperial Tavern"
       assert activator.nif_model_filename == "x\\Furn_sign_inn_01.NIF"
       assert activator.script_id == Ash.CiString.new("SignRotate")
@@ -382,13 +382,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "tavern sign")
+      ref_obj = Ash.get!(ReferencableObject, "tavern sign", tenant: tenant())
       assert ref_obj.type == :activator
     end
 
     test "imports all activators with ReferencableObject entries" do
-      activator_count = Ash.count!(Activator)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :activator]])
+      activator_count = Ash.count!(Activator, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :activator]], tenant: tenant())
 
       assert activator_count == ref_count,
              "Activator count (#{activator_count}) should match ReferencableObject count (#{ref_count})"
@@ -397,12 +399,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Light (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Light)
+      count = Ash.count!(Light, tenant: tenant())
       assert count == 614
     end
 
     test "imports light data correctly" do
-      light = Ash.get!(Light, "light_torch_01")
+      light = Ash.get!(Light, "light_torch_01", tenant: tenant())
       assert light.nif_model_filename == "l\\Light_torch_01.NIF"
       assert light.radius == 256
       assert light.color == "#F58C28"
@@ -414,7 +416,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports light_flags correctly" do
-      light = Ash.get!(Light, "light_torch_01")
+      light = Ash.get!(Light, "light_torch_01", tenant: tenant())
       assert is_list(light.light_flags)
       assert :dynamic in light.light_flags
       assert :fire in light.light_flags
@@ -422,13 +424,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "light_torch_01")
+      ref_obj = Ash.get!(ReferencableObject, "light_torch_01", tenant: tenant())
       assert ref_obj.type == :light
     end
 
     test "imports all lights with ReferencableObject entries" do
-      light_count = Ash.count!(Light)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :light]])
+      light_count = Ash.count!(Light, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :light]], tenant: tenant())
 
       assert light_count == ref_count,
              "Light count (#{light_count}) should match ReferencableObject count (#{ref_count})"
@@ -437,24 +441,24 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Door (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Door)
+      count = Ash.count!(Door, tenant: tenant())
       assert count == 189
     end
 
     test "imports door data correctly" do
-      door = Ash.get!(Door, "PrisonMarker")
+      door = Ash.get!(Door, "PrisonMarker", tenant: tenant())
       assert door.nif_model_filename == "Marker_Prison.nif"
       assert door.source_file_ids == ["Morrowind.esm"]
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "PrisonMarker")
+      ref_obj = Ash.get!(ReferencableObject, "PrisonMarker", tenant: tenant())
       assert ref_obj.type == :door
     end
 
     test "imports all doors with ReferencableObject entries" do
-      door_count = Ash.count!(Door)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :door]])
+      door_count = Ash.count!(Door, tenant: tenant())
+      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :door]], tenant: tenant())
 
       assert door_count == ref_count,
              "Door count (#{door_count}) should match ReferencableObject count (#{ref_count})"
@@ -463,12 +467,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Sound" do
     test "imports correct count" do
-      count = Ash.count!(Sound)
+      count = Ash.count!(Sound, tenant: tenant())
       assert count == 502
     end
 
     test "imports sound data correctly" do
-      sound = Ash.get!(Sound, "Fire")
+      sound = Ash.get!(Sound, "Fire", tenant: tenant())
       assert sound.filename == "Fx\\envrn\\fire.wav"
       assert sound.volume == 204
       assert sound.range == %{min: 2, max: 15}
@@ -481,7 +485,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     test "sounds and sound generators are not referencable" do
       %{rows: [[count]]} =
         Resdayn.Repo.query!(
-          "SELECT count(*) FROM referencable_objects WHERE type IN ('sound', 'sound_generator')"
+          "SELECT count(*) FROM #{tenant()}.referencable_objects WHERE type IN ('sound', 'sound_generator')"
         )
 
       assert count == 0
@@ -490,12 +494,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Book (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Book)
+      count = Ash.count!(Book, tenant: tenant())
       assert count == 599
     end
 
     test "imports book data correctly" do
-      book = Ash.get!(Book, "BookSkill_Enchant1")
+      book = Ash.get!(Book, "BookSkill_Enchant1", tenant: tenant())
       assert book.name == "Feyfolken I"
       assert book.value == 300
       assert book.weight == Decimal.new("4.0")
@@ -505,13 +509,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "BookSkill_Enchant1")
+      ref_obj = Ash.get!(ReferencableObject, "BookSkill_Enchant1", tenant: tenant())
       assert ref_obj.type == :book
     end
 
     test "imports all books with ReferencableObject entries" do
-      book_count = Ash.count!(Book)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :book]])
+      book_count = Ash.count!(Book, tenant: tenant())
+      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :book]], tenant: tenant())
 
       assert book_count == ref_count,
              "Book count (#{book_count}) should match ReferencableObject count (#{ref_count})"
@@ -520,12 +524,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Weapon (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Weapon)
+      count = Ash.count!(Weapon, tenant: tenant())
       assert count == 548
     end
 
     test "imports weapon data correctly" do
-      weapon = Ash.get!(Weapon, "iron dagger")
+      weapon = Ash.get!(Weapon, "iron dagger", tenant: tenant())
       assert weapon.name == "Iron Dagger"
       assert weapon.type == :short_blade
       assert weapon.value > 0
@@ -533,7 +537,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports weapon magnitude ranges correctly" do
-      weapon = Ash.get!(Weapon, "iron dagger")
+      weapon = Ash.get!(Weapon, "iron dagger", tenant: tenant())
       assert Map.has_key?(weapon.chop_magnitude, :min)
       assert Map.has_key?(weapon.chop_magnitude, :max)
       assert Map.has_key?(weapon.slash_magnitude, :min)
@@ -541,13 +545,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "iron dagger")
+      ref_obj = Ash.get!(ReferencableObject, "iron dagger", tenant: tenant())
       assert ref_obj.type == :weapon
     end
 
     test "imports all weapons with ReferencableObject entries" do
-      weapon_count = Ash.count!(Weapon)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :weapon]])
+      weapon_count = Ash.count!(Weapon, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :weapon]], tenant: tenant())
 
       assert weapon_count == ref_count,
              "Weapon count (#{weapon_count}) should match ReferencableObject count (#{ref_count})"
@@ -556,12 +562,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "MiscellaneousItem (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(MiscellaneousItem)
+      count = Ash.count!(MiscellaneousItem, tenant: tenant())
       assert count == 565
     end
 
     test "imports miscellaneous item data correctly" do
-      item = Ash.get!(MiscellaneousItem, "Gold_001")
+      item = Ash.get!(MiscellaneousItem, "Gold_001", tenant: tenant())
       assert item.name == "Gold"
       assert item.value == 1
       assert item.weight == Decimal.new("0.0")
@@ -569,13 +575,18 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "Gold_001")
+      ref_obj = Ash.get!(ReferencableObject, "Gold_001", tenant: tenant())
       assert ref_obj.type == :miscellaneous_item
     end
 
     test "imports all miscellaneous items with ReferencableObject entries" do
-      misc_count = Ash.count!(MiscellaneousItem)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :miscellaneous_item]])
+      misc_count = Ash.count!(MiscellaneousItem, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject,
+          query: [filter: [type: :miscellaneous_item]],
+          tenant: tenant()
+        )
 
       assert misc_count == ref_count,
              "MiscellaneousItem count (#{misc_count}) should match ReferencableObject count (#{ref_count})"
@@ -584,12 +595,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Armor (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Armor)
+      count = Ash.count!(Armor, tenant: tenant())
       assert count == 340
     end
 
     test "imports armor data correctly" do
-      armor = Ash.get!(Armor, "chitin cuirass")
+      armor = Ash.get!(Armor, "chitin cuirass", tenant: tenant())
       assert armor.name == "Chitin Cuirass"
       assert armor.type == :cuirass
       assert armor.value == 45
@@ -599,18 +610,20 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports armor class correctly" do
-      armor = Ash.get!(Armor, "chitin cuirass")
+      armor = Ash.get!(Armor, "chitin cuirass", tenant: tenant())
       assert armor.class in [:light, :medium, :heavy]
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "chitin cuirass")
+      ref_obj = Ash.get!(ReferencableObject, "chitin cuirass", tenant: tenant())
       assert ref_obj.type == :armor
     end
 
     test "imports all armor with ReferencableObject entries" do
-      armor_count = Ash.count!(Armor)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :armor]])
+      armor_count = Ash.count!(Armor, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :armor]], tenant: tenant())
 
       assert armor_count == ref_count,
              "Armor count (#{armor_count}) should match ReferencableObject count (#{ref_count})"
@@ -619,12 +632,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Clothing (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Clothing)
+      count = Ash.count!(Clothing, tenant: tenant())
       assert count == 540
     end
 
     test "imports clothing data correctly" do
-      clothing = Ash.get!(Clothing, "templar belt")
+      clothing = Ash.get!(Clothing, "templar belt", tenant: tenant())
       assert clothing.name == "Imperial Templar Belt"
       assert clothing.type == :belt
       assert clothing.value == 4
@@ -632,13 +645,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "templar belt")
+      ref_obj = Ash.get!(ReferencableObject, "templar belt", tenant: tenant())
       assert ref_obj.type == :clothing
     end
 
     test "imports all clothing with ReferencableObject entries" do
-      clothing_count = Ash.count!(Clothing)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :clothing]])
+      clothing_count = Ash.count!(Clothing, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :clothing]], tenant: tenant())
 
       assert clothing_count == ref_count,
              "Clothing count (#{clothing_count}) should match ReferencableObject count (#{ref_count})"
@@ -647,12 +662,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Ingredient (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Ingredient)
+      count = Ash.count!(Ingredient, tenant: tenant())
       assert count == 106
     end
 
     test "imports ingredient data correctly" do
-      ingredient = Ash.get!(Ingredient, "ingred_dreugh_wax_01")
+      ingredient = Ash.get!(Ingredient, "ingred_dreugh_wax_01", tenant: tenant())
       assert ingredient.name == "Dreugh Wax"
       assert ingredient.value == 100
       assert ingredient.source_file_ids == ["Morrowind.esm"]
@@ -661,7 +676,10 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     test "imports ingredient effects via many-to-many relationship correctly" do
       ingredient =
         Ingredient
-        |> Ash.get!("ingred_dreugh_wax_01", load: [:ingredient_effects, :magic_effects])
+        |> Ash.get!("ingred_dreugh_wax_01",
+          load: [:ingredient_effects, :magic_effects],
+          tenant: tenant()
+        )
 
       assert is_list(ingredient.ingredient_effects)
       assert length(ingredient.ingredient_effects) == 4
@@ -676,13 +694,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "ingred_dreugh_wax_01")
+      ref_obj = Ash.get!(ReferencableObject, "ingred_dreugh_wax_01", tenant: tenant())
       assert ref_obj.type == :ingredient
     end
 
     test "imports all ingredients with ReferencableObject entries" do
-      ingredient_count = Ash.count!(Ingredient)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :ingredient]])
+      ingredient_count = Ash.count!(Ingredient, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :ingredient]], tenant: tenant())
 
       assert ingredient_count == ref_count,
              "Ingredient count (#{ingredient_count}) should match ReferencableObject count (#{ref_count})"
@@ -691,19 +711,19 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Potion (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Potion)
+      count = Ash.count!(Potion, tenant: tenant())
       assert count == 263
     end
 
     test "imports potion data correctly" do
-      potion = Ash.get!(Potion, "potion_skooma_01")
+      potion = Ash.get!(Potion, "potion_skooma_01", tenant: tenant())
       assert potion.name == "Skooma"
       assert potion.value == 500
       assert potion.source_file_ids == ["Morrowind.esm"]
     end
 
     test "imports potion effects correctly" do
-      potion = Ash.get!(Potion, "potion_skooma_01", load: [:effects])
+      potion = Ash.get!(Potion, "potion_skooma_01", load: [:effects], tenant: tenant())
       assert is_list(potion.effects)
       assert length(potion.effects) == 4
 
@@ -713,13 +733,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "potion_skooma_01")
+      ref_obj = Ash.get!(ReferencableObject, "potion_skooma_01", tenant: tenant())
       assert ref_obj.type == :potion
     end
 
     test "imports all potions with ReferencableObject entries" do
-      potion_count = Ash.count!(Potion)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :potion]])
+      potion_count = Ash.count!(Potion, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :potion]], tenant: tenant())
 
       assert potion_count == ref_count,
              "Potion count (#{potion_count}) should match ReferencableObject count (#{ref_count})"
@@ -728,13 +750,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Tool (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Tool)
+      count = Ash.count!(Tool, tenant: tenant())
       # 6 repair items + 6 lockpicks + 6 probes = 18 total
       assert count == 18
     end
 
     test "imports tool data correctly" do
-      tools = Ash.read!(Tool)
+      tools = Ash.read!(Tool, tenant: tenant())
       probe = Enum.find(tools, fn t -> t.type == :probe end)
 
       assert probe != nil
@@ -743,8 +765,8 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject entries" do
-      tool_count = Ash.count!(Tool)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :tool]])
+      tool_count = Ash.count!(Tool, tenant: tenant())
+      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :tool]], tenant: tenant())
 
       assert tool_count == ref_count,
              "Tool count (#{tool_count}) should match ReferencableObject count (#{ref_count})"
@@ -753,12 +775,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "AlchemyApparatus (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Resdayn.Catalog.Items.AlchemyApparatus)
+      count = Ash.count!(Resdayn.Catalog.Items.AlchemyApparatus, tenant: tenant())
       assert count == 22
     end
 
     test "imports alchemy apparatus data correctly" do
-      apparatus = Ash.get!(Resdayn.Catalog.Items.AlchemyApparatus, "apparatus_a_mortar_01")
+      apparatus =
+        Ash.get!(Resdayn.Catalog.Items.AlchemyApparatus, "apparatus_a_mortar_01",
+          tenant: tenant()
+        )
 
       assert apparatus.name == "Apprentice's Mortar and Pestle"
       assert apparatus.type == :mortar_and_pestle
@@ -767,8 +792,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      apparatus_count = Ash.count!(Resdayn.Catalog.Items.AlchemyApparatus)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :alchemy_apparatus]])
+      apparatus_count = Ash.count!(Resdayn.Catalog.Items.AlchemyApparatus, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject,
+          query: [filter: [type: :alchemy_apparatus]],
+          tenant: tenant()
+        )
 
       assert apparatus_count == ref_count,
              "AlchemyApparatus count (#{apparatus_count}) should match ReferencableObject count (#{ref_count})"
@@ -777,12 +807,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Race" do
     test "imports correct count" do
-      count = Ash.count!(Race)
+      count = Ash.count!(Race, tenant: tenant())
       assert count == 10
     end
 
     test "imports race data correctly" do
-      race = Ash.get!(Race, "Redguard")
+      race = Ash.get!(Race, "Redguard", tenant: tenant())
       assert race.name == "Redguard"
       assert race.playable == true
       assert race.beast == false
@@ -790,7 +820,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports male_stats embedded type correctly" do
-      race = Ash.get!(Race, "Redguard")
+      race = Ash.get!(Race, "Redguard", tenant: tenant())
       assert race.male_stats != nil
       assert race.male_stats.height == 1.02
       assert race.male_stats.weight == 1.1
@@ -798,14 +828,14 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports female_stats embedded type correctly" do
-      race = Ash.get!(Race, "Redguard")
+      race = Ash.get!(Race, "Redguard", tenant: tenant())
       assert race.female_stats != nil
       assert race.female_stats.height == 1.0
       assert race.female_stats.weight == 1.0
     end
 
     test "imports special_spells embedded array correctly" do
-      race = Ash.get!(Race, "Redguard")
+      race = Ash.get!(Race, "Redguard", tenant: tenant())
       assert is_list(race.special_spells)
       assert length(race.special_spells) == 3
     end
@@ -813,12 +843,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "BodyPart" do
     test "imports correct count" do
-      count = Ash.count!(BodyPart)
+      count = Ash.count!(BodyPart, tenant: tenant())
       assert count == 1219
     end
 
     test "imports body part data correctly" do
-      parts = Ash.read!(BodyPart)
+      parts = Ash.read!(BodyPart, tenant: tenant())
 
       part =
         Enum.find(parts, fn p -> p.race_id == Ash.CiString.new("Breton") and p.type == :hair end)
@@ -831,12 +861,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Faction" do
     test "imports correct count" do
-      count = Ash.count!(Faction)
+      count = Ash.count!(Faction, tenant: tenant())
       assert count == 25
     end
 
     test "imports faction data correctly" do
-      faction = Ash.get!(Faction, "Redoran")
+      faction = Ash.get!(Faction, "Redoran", tenant: tenant())
       assert faction.name == "Great House Redoran"
       assert faction.hidden == false
       assert faction.attribute1_id == 5
@@ -845,7 +875,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports faction ranks embedded array correctly" do
-      faction = Ash.get!(Faction, "Redoran")
+      faction = Ash.get!(Faction, "Redoran", tenant: tenant())
       assert is_list(faction.ranks)
       assert length(faction.ranks) == 10
 
@@ -856,12 +886,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "SoundGenerator" do
     test "imports correct count" do
-      count = Ash.count!(SoundGenerator)
+      count = Ash.count!(SoundGenerator, tenant: tenant())
       assert count == 231
     end
 
     test "imports sound generator data correctly" do
-      sound_gen = Ash.get!(SoundGenerator, "DEFAULT0001")
+      sound_gen = Ash.get!(SoundGenerator, "DEFAULT0001", tenant: tenant())
       assert sound_gen.sound_id == Ash.CiString.new("FootBareRight")
       assert sound_gen.sound_type == :right_foot
       assert sound_gen.source_file_ids == ["Morrowind.esm"]
@@ -870,12 +900,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Container (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Container)
+      count = Ash.count!(Container, tenant: tenant())
       assert count == 945
     end
 
     test "imports container data correctly" do
-      container = Ash.get!(Container, "LootBag")
+      container = Ash.get!(Container, "LootBag", tenant: tenant())
       assert container.name == "Overflow Loot Bag"
       assert container.nif_model_filename == "o\\LootBag.NIF"
       assert container.capacity == 0.0
@@ -883,13 +913,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "LootBag")
+      ref_obj = Ash.get!(ReferencableObject, "LootBag", tenant: tenant())
       assert ref_obj.type == :container
     end
 
     test "imports all containers with ReferencableObject entries" do
-      container_count = Ash.count!(Container)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :container]])
+      container_count = Ash.count!(Container, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :container]], tenant: tenant())
 
       assert container_count == ref_count,
              "Container count (#{container_count}) should match ReferencableObject count (#{ref_count})"
@@ -898,12 +930,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Region" do
     test "imports correct count" do
-      count = Ash.count!(Region)
+      count = Ash.count!(Region, tenant: tenant())
       assert count == 10
     end
 
     test "imports region data correctly" do
-      region = Ash.get!(Region, "Bitter Coast Region")
+      region = Ash.get!(Region, "Bitter Coast Region", tenant: tenant())
       assert region.name == "Bitter Coast Region"
       assert region.map_color == "#2227FF"
       assert region.disturb_sleep_creature_id == Ash.CiString.new("ex_bittercoast_sleep")
@@ -911,14 +943,14 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports weather embedded type correctly" do
-      region = Ash.get!(Region, "Bitter Coast Region")
+      region = Ash.get!(Region, "Bitter Coast Region", tenant: tenant())
       assert region.weather != nil
       assert region.weather.clear == 10
       assert region.weather.cloudy == 60
     end
 
     test "imports sounds embedded array correctly" do
-      region = Ash.get!(Region, "Bitter Coast Region")
+      region = Ash.get!(Region, "Bitter Coast Region", tenant: tenant())
       assert is_list(region.sounds)
       assert length(region.sounds) > 0
 
@@ -930,19 +962,19 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "ItemLevelledList (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(ItemLevelledList)
+      count = Ash.count!(ItemLevelledList, tenant: tenant())
       assert count == 239
     end
 
     test "imports item levelled list data correctly" do
-      list = Ash.get!(ItemLevelledList, "random_pos")
+      list = Ash.get!(ItemLevelledList, "random_pos", tenant: tenant())
       assert list.chance_none == 5
       assert list.for_each_item == true
       assert list.source_file_ids == ["Morrowind.esm"]
     end
 
     test "imports entries correctly" do
-      list = Ash.get!(ItemLevelledList, "random_pos")
+      list = Ash.get!(ItemLevelledList, "random_pos", tenant: tenant())
 
       assert Enum.all?(list.entries, &(&1.player_level == 1))
 
@@ -967,13 +999,18 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "random_pos")
+      ref_obj = Ash.get!(ReferencableObject, "random_pos", tenant: tenant())
       assert ref_obj.type == :item_levelled_list
     end
 
     test "imports all item levelled lists with ReferencableObject entries" do
-      list_count = Ash.count!(ItemLevelledList)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :item_levelled_list]])
+      list_count = Ash.count!(ItemLevelledList, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject,
+          query: [filter: [type: :item_levelled_list]],
+          tenant: tenant()
+        )
 
       assert list_count == ref_count,
              "ItemLevelledList count (#{list_count}) should match ReferencableObject count (#{ref_count})"
@@ -982,12 +1019,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "CreatureLevelledList (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(CreatureLevelledList)
+      count = Ash.count!(CreatureLevelledList, tenant: tenant())
       assert count == 121
     end
 
     test "imports creature levelled list data correctly" do
-      list = Ash.get!(CreatureLevelledList, "l_vamp_cattle")
+      list = Ash.get!(CreatureLevelledList, "l_vamp_cattle", tenant: tenant())
       assert list.chance_none == 0
       assert list.from_all_lower_levels == true
       assert list.source_file_ids == ["Morrowind.esm"]
@@ -996,7 +1033,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     # Every entry here is an NPC, not a creature — LEVC is a hostile actor spawn
     # list, which is why the entry type is shared rather than creature-specific.
     test "imports entries correctly" do
-      list = Ash.get!(CreatureLevelledList, "l_vamp_cattle")
+      list = Ash.get!(CreatureLevelledList, "l_vamp_cattle", tenant: tenant())
 
       assert Enum.all?(list.entries, &(&1.player_level == 1))
 
@@ -1009,21 +1046,26 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "both levelled list types share one entry resource" do
-      item = Ash.get!(ItemLevelledList, "random_pos")
-      creature = Ash.get!(CreatureLevelledList, "l_vamp_cattle")
+      item = Ash.get!(ItemLevelledList, "random_pos", tenant: tenant())
+      creature = Ash.get!(CreatureLevelledList, "l_vamp_cattle", tenant: tenant())
 
       assert %LevelledListEntry{} = hd(item.entries)
       assert %LevelledListEntry{} = hd(creature.entries)
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "l_vamp_cattle")
+      ref_obj = Ash.get!(ReferencableObject, "l_vamp_cattle", tenant: tenant())
       assert ref_obj.type == :creature_levelled_list
     end
 
     test "imports all creature levelled lists with ReferencableObject entries" do
-      list_count = Ash.count!(CreatureLevelledList)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :creature_levelled_list]])
+      list_count = Ash.count!(CreatureLevelledList, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject,
+          query: [filter: [type: :creature_levelled_list]],
+          tenant: tenant()
+        )
 
       assert list_count == ref_count,
              "CreatureLevelledList count (#{list_count}) should match ReferencableObject count (#{ref_count})"
@@ -1032,12 +1074,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Creature (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(Creature)
+      count = Ash.count!(Creature, tenant: tenant())
       assert count == 323
     end
 
     test "imports creature data correctly" do
-      creatures = Ash.read!(Creature)
+      creatures = Ash.read!(Creature, tenant: tenant())
       creature = Enum.find(creatures, fn c -> c.name == "Rat" end)
 
       assert creature != nil
@@ -1046,7 +1088,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports creature attributes embedded array correctly" do
-      creatures = Ash.read!(Creature)
+      creatures = Ash.read!(Creature, tenant: tenant())
       creature = Enum.find(creatures, fn c -> length(c.attributes) > 0 end)
 
       assert creature != nil
@@ -1058,16 +1100,18 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "creates corresponding ReferencableObject" do
-      creatures = Ash.read!(Creature)
+      creatures = Ash.read!(Creature, tenant: tenant())
       creature = hd(creatures)
 
-      ref_obj = Ash.get!(ReferencableObject, creature.id)
+      ref_obj = Ash.get!(ReferencableObject, creature.id, tenant: tenant())
       assert ref_obj.type == :creature
     end
 
     test "imports all creatures with ReferencableObject entries" do
-      creature_count = Ash.count!(Creature)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :creature]])
+      creature_count = Ash.count!(Creature, tenant: tenant())
+
+      ref_count =
+        Ash.count!(ReferencableObject, query: [filter: [type: :creature]], tenant: tenant())
 
       assert creature_count == ref_count,
              "Creature count (#{creature_count}) should match ReferencableObject count (#{ref_count})"
@@ -1076,13 +1120,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "NPC (Referencable)" do
     test "imports correct count" do
-      count = Ash.count!(NPC)
+      count = Ash.count!(NPC, tenant: tenant())
       # 2826 total minus 1 for "player" which is filtered out
       assert count == 2825
     end
 
     test "imports npc data correctly" do
-      npc = Ash.get!(NPC, "todd")
+      npc = Ash.get!(NPC, "todd", tenant: tenant())
       assert npc.name == "Todd's Super Tester Guy"
       assert npc.level == 35
       assert npc.race_id == Ash.CiString.new("Dark Elf")
@@ -1093,7 +1137,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports npc attributes embedded array correctly" do
-      npc = Ash.get!(NPC, "todd")
+      npc = Ash.get!(NPC, "todd", tenant: tenant())
       assert is_list(npc.attributes)
       assert length(npc.attributes) == 8
 
@@ -1103,7 +1147,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports npc skill_values relationship correctly" do
-      npc = Ash.get!(NPC, "todd", load: [:skill_values])
+      npc = Ash.get!(NPC, "todd", load: [:skill_values], tenant: tenant())
       assert is_list(npc.skill_values)
       assert length(npc.skill_values) == 27
 
@@ -1113,27 +1157,27 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports npc_flags correctly" do
-      npc = Ash.get!(NPC, "todd")
+      npc = Ash.get!(NPC, "todd", tenant: tenant())
       assert is_list(npc.npc_flags)
       # todd has no flags set (autocalc: false, respawn: false, essential: false, female: false)
       assert npc.npc_flags == []
     end
 
     test "imports alert embedded type correctly" do
-      npc = Ash.get!(NPC, "todd")
+      npc = Ash.get!(NPC, "todd", tenant: tenant())
       assert npc.alert != nil
       assert npc.alert.fight == 30
       assert npc.alert.alarm == 100
     end
 
     test "creates corresponding ReferencableObject" do
-      ref_obj = Ash.get!(ReferencableObject, "todd")
+      ref_obj = Ash.get!(ReferencableObject, "todd", tenant: tenant())
       assert ref_obj.type == :npc
     end
 
     test "imports transport destinations correctly" do
       # The Seyda Neen silt strider caravaner
-      npc = Ash.get!(NPC, "darvame hleran", load: [transport_options: [:cell]])
+      npc = Ash.get!(NPC, "darvame hleran", load: [transport_options: [:cell]], tenant: tenant())
       assert length(npc.transport_options) == 4
 
       # Find destination by cell_id instead of relying on ordering
@@ -1147,8 +1191,8 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports all npcs with ReferencableObject entries" do
-      npc_count = Ash.count!(NPC)
-      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :npc]])
+      npc_count = Ash.count!(NPC, tenant: tenant())
+      ref_count = Ash.count!(ReferencableObject, query: [filter: [type: :npc]], tenant: tenant())
 
       assert npc_count == ref_count,
              "NPC count (#{npc_count}) should match ReferencableObject count (#{ref_count})"
@@ -1159,7 +1203,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     test "imports correct count" do
       # 974 NPCs have 27 skills, rest have auto-calculated skills
       # 974 * 27 = 26298
-      count = Ash.count!(NPC.SkillValue)
+      count = Ash.count!(NPC.SkillValue, tenant: tenant())
       assert count == 26298
     end
 
@@ -1170,7 +1214,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
         NPC.SkillValue
         |> Ash.Query.filter(npc_id == "qorwynn")
         |> Ash.Query.load(:skill)
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(skill_values) == 27
 
@@ -1193,7 +1237,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
         NPC.SkillValue
         |> Ash.Query.filter(value == 100)
         |> Ash.Query.load([:skill, :npc])
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(master_trainers) > 0
 
@@ -1215,12 +1259,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Cell" do
     test "imports correct count" do
-      count = Ash.count!(Resdayn.Catalog.World.Cell)
+      count = Ash.count!(Resdayn.Catalog.World.Cell, tenant: tenant())
       assert count == 2634
     end
 
     test "imports interior cell data correctly" do
-      cell = Ash.get!(Resdayn.Catalog.World.Cell, "Balmora, South Wall Cornerclub")
+      cell =
+        Ash.get!(Resdayn.Catalog.World.Cell, "Balmora, South Wall Cornerclub", tenant: tenant())
 
       assert cell.name == "Balmora, South Wall Cornerclub"
       assert cell.grid_position == nil
@@ -1229,7 +1274,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     end
 
     test "imports exterior cell data correctly" do
-      cell = Ash.get!(Resdayn.Catalog.World.Cell, "0,0")
+      cell = Ash.get!(Resdayn.Catalog.World.Cell, "0,0", tenant: tenant())
 
       assert cell.grid_position == [0, 0]
       assert cell.region_id == Ash.CiString.new("Ashlands Region")
@@ -1238,7 +1283,8 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
     test "imports cell light embedded type correctly" do
       # Find an interior cell with light data
-      cell = Ash.get!(Resdayn.Catalog.World.Cell, "Balmora, South Wall Cornerclub")
+      cell =
+        Ash.get!(Resdayn.Catalog.World.Cell, "Balmora, South Wall Cornerclub", tenant: tenant())
 
       if cell.light do
         assert is_map(cell.light)
@@ -1253,7 +1299,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       references =
         Resdayn.Catalog.World.Cell.CellReference
         |> Ash.Query.filter(cell_id == "Balmora, South Wall Cornerclub")
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(references) > 0
     end
@@ -1264,7 +1310,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       references =
         Resdayn.Catalog.World.Cell.CellReference
         |> Ash.Query.filter(cell_id == "Balmora, South Wall Cornerclub")
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       reference = Enum.find(references, fn r -> r.reference_id != nil end)
       assert reference != nil
@@ -1282,14 +1328,14 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
             reference_id == "in_redoran_hut_door_01"
         )
         |> Ash.Query.load(transport_to: [:cell])
-        |> Ash.read_one!()
+        |> Ash.read_one!(tenant: tenant())
 
       assert reference.transport_to.cell_id == Ash.CiString.new("-3,12")
       assert reference.transport_to.cell.name == "Maar Gan"
     end
 
     test "imports total reference count" do
-      count = Ash.count!(Resdayn.Catalog.World.Cell.CellReference)
+      count = Ash.count!(Resdayn.Catalog.World.Cell.CellReference, tenant: tenant())
       # Morrowind.esm has 331,219 references
       # assert count == 331_219
       # But only 123,981 references excluding statics
@@ -1303,7 +1349,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "RaceSkillBonus" do
     test "imports correct count" do
-      count = Ash.count!(Resdayn.Catalog.Characters.Race.SkillBonus)
+      count = Ash.count!(Resdayn.Catalog.Characters.Race.SkillBonus, tenant: tenant())
       # 10 races with varying skill bonuses
       assert count == 62
     end
@@ -1314,7 +1360,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       bonuses =
         Resdayn.Catalog.Characters.Race.SkillBonus
         |> Ash.Query.filter(race_id == "Dark Elf")
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(bonuses) == 7
       assert Enum.all?(bonuses, fn b -> b.bonus > 0 end)
@@ -1324,7 +1370,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "FactionReaction" do
     test "imports faction reactions" do
-      count = Ash.count!(Resdayn.Catalog.Characters.Faction.Reaction)
+      count = Ash.count!(Resdayn.Catalog.Characters.Faction.Reaction, tenant: tenant())
       assert count > 0
     end
 
@@ -1334,7 +1380,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       reactions =
         Resdayn.Catalog.Characters.Faction.Reaction
         |> Ash.Query.filter(source_id == "Fighters Guild")
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(reactions) > 0
       assert Enum.all?(reactions, fn r -> r.source_file_ids == ["Morrowind.esm"] end)
@@ -1349,7 +1395,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       items =
         Resdayn.Catalog.World.InventoryItem
         |> Ash.Query.limit(100)
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(items) > 0
     end
@@ -1360,7 +1406,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       items =
         Resdayn.Catalog.World.InventoryItem
         |> Ash.Query.filter(holder_ref_id == "arrille")
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       if length(items) > 0 do
         item = hd(items)
@@ -1376,12 +1422,12 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "DialogueTopic" do
     test "imports correct count" do
-      count = Ash.count!(Resdayn.Catalog.Dialogue.Topic)
+      count = Ash.count!(Resdayn.Catalog.Dialogue.Topic, tenant: tenant())
       assert count == 1943
     end
 
     test "imports dialogue topic data correctly" do
-      topic = Ash.get!(Resdayn.Catalog.Dialogue.Topic, "Background")
+      topic = Ash.get!(Resdayn.Catalog.Dialogue.Topic, "Background", tenant: tenant())
       assert topic != nil
       assert topic.source_file_ids == ["Morrowind.esm", "Tribunal.esm"]
     end
@@ -1389,7 +1435,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "DialogueResponse" do
     test "imports dialogue responses" do
-      count = Ash.count!(Resdayn.Catalog.Dialogue.Response)
+      count = Ash.count!(Resdayn.Catalog.Dialogue.Response, tenant: tenant())
       assert count == 24466
     end
 
@@ -1399,7 +1445,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       responses =
         Resdayn.Catalog.Dialogue.Response
         |> Ash.Query.limit(10)
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(responses) > 0
       response = hd(responses)
@@ -1408,10 +1454,14 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
     test "imports speaker race ID condition" do
       response =
-        Ash.get!(Resdayn.Catalog.Dialogue.Response, %{
-          topic_id: "Abolitionists",
-          id: "184722846711832269"
-        })
+        Ash.get!(
+          Resdayn.Catalog.Dialogue.Response,
+          %{
+            topic_id: "Abolitionists",
+            id: "184722846711832269"
+          },
+          tenant: tenant()
+        )
 
       assert response.speaker_race_id == Ash.CiString.new("Dark Elf")
     end
@@ -1419,12 +1469,14 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
 
   describe "Quest" do
     test "imports quests" do
-      count = Ash.count!(Resdayn.Catalog.Dialogue.QuestVersion)
+      count = Ash.count!(Resdayn.Catalog.Dialogue.QuestVersion, tenant: tenant())
       assert count == 691
     end
 
     test "imports quest data correctly" do
-      quest = Ash.get!(Resdayn.Catalog.Dialogue.QuestVersion, "A1_1_FindSpymaster")
+      quest =
+        Ash.get!(Resdayn.Catalog.Dialogue.QuestVersion, "A1_1_FindSpymaster", tenant: tenant())
+
       assert quest.name == "Report to Caius Cosades"
       assert quest.source_file_ids == ["Morrowind.esm", "Tribunal.esm"]
     end
@@ -1433,17 +1485,17 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
     # "name" quest status on a real entry in HR_Shurinbaal (index 10), and gave
     # MS_Warlords two names at index 0. The engine takes the first in record order.
     test "names a quest from the first QSTN entry when there are several" do
-      assert Ash.get!(Resdayn.Catalog.Dialogue.QuestVersion, "HR_Shurinbaal").name ==
+      assert Ash.get!(Resdayn.Catalog.Dialogue.QuestVersion, "HR_Shurinbaal", tenant: tenant()).name ==
                "House Redoran: Shurinbaal"
 
-      assert Ash.get!(Resdayn.Catalog.Dialogue.QuestVersion, "MS_Warlords").name ==
+      assert Ash.get!(Resdayn.Catalog.Dialogue.QuestVersion, "MS_Warlords", tenant: tenant()).name ==
                "The Warlords"
     end
   end
 
   describe "JournalEntry" do
     test "imports journal entries" do
-      count = Ash.count!(Resdayn.Catalog.Dialogue.JournalEntry)
+      count = Ash.count!(Resdayn.Catalog.Dialogue.JournalEntry, tenant: tenant())
       assert count == 2860
     end
 
@@ -1453,7 +1505,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       entries =
         Resdayn.Catalog.Dialogue.JournalEntry
         |> Ash.Query.filter(quest_version_id == "A1_1_FindSpymaster")
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
 
       assert length(entries) > 0
       entry = hd(entries)
@@ -1469,7 +1521,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       indices = fn quest_version_id ->
         Resdayn.Catalog.Dialogue.JournalEntry
         |> Ash.Query.filter(quest_version_id == ^quest_version_id)
-        |> Ash.read!()
+        |> Ash.read!(tenant: tenant())
         |> Enum.map(& &1.index)
         |> Enum.sort()
       end
@@ -1492,14 +1544,17 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       config =
         Resdayn.Importer.Record.GameSetting.process(records, filename: "Morrowind.esm")
 
-      original = Ash.get!(GameSetting, "sMonthMorningstar")
+      original = Ash.get!(GameSetting, "sMonthMorningstar", tenant: tenant())
       original_source_files = original.source_file_ids
 
       # Re-import with same file
       {:ok, _} =
-        RecordUpserter.import(config.records, config.resource, source_file_id: "Morrowind.esm")
+        RecordUpserter.import(config.records, config.resource,
+          source_file_id: "Morrowind.esm",
+          prefix: tenant()
+        )
 
-      reimported = Ash.get!(GameSetting, "sMonthMorningstar")
+      reimported = Ash.get!(GameSetting, "sMonthMorningstar", tenant: tenant())
       assert reimported.source_file_ids == original_source_files
     end
 
@@ -1509,22 +1564,28 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       config =
         Resdayn.Importer.Record.GameSetting.process(records, filename: "Morrowind.esm")
 
-      original = Ash.get!(GameSetting, "fAlarmRadius")
+      original = Ash.get!(GameSetting, "fAlarmRadius", tenant: tenant())
       refute "TestMod.esm" in original.source_file_ids
 
       fAlarmRadius = Enum.find(config.records, &(&1.id == "fAlarmRadius"))
 
       # Import with new source file
       {:ok, _} =
-        RecordUpserter.import([fAlarmRadius], config.resource, source_file_id: "TestMod.esm")
+        RecordUpserter.import([fAlarmRadius], config.resource,
+          source_file_id: "TestMod.esm",
+          prefix: tenant()
+        )
 
-      updated = Ash.get!(GameSetting, "fAlarmRadius")
+      updated = Ash.get!(GameSetting, "fAlarmRadius", tenant: tenant())
       assert "Morrowind.esm" in updated.source_file_ids
       assert "TestMod.esm" in updated.source_file_ids
 
       # Clean up
       {:ok, _} =
-        RecordUpserter.import(config.records, config.resource, source_file_id: "Morrowind.esm")
+        RecordUpserter.import(config.records, config.resource,
+          source_file_id: "Morrowind.esm",
+          prefix: tenant()
+        )
     end
 
     test "upsert updates values correctly" do
@@ -1533,7 +1594,7 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
       config =
         Resdayn.Importer.Record.GameSetting.process(records, filename: "Morrowind.esm")
 
-      original = Ash.get!(GameSetting, "sMonthSunsdawn")
+      original = Ash.get!(GameSetting, "sMonthSunsdawn", tenant: tenant())
       original_value = original.value
 
       # Modify and re-import
@@ -1543,16 +1604,22 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
         |> Map.put(:value, "Test Modified Month")
 
       {:ok, _} =
-        RecordUpserter.import([sMonthSunsdawn], config.resource, source_file_id: "TestUpdate.esm")
+        RecordUpserter.import([sMonthSunsdawn], config.resource,
+          source_file_id: "TestUpdate.esm",
+          prefix: tenant()
+        )
 
-      updated = Ash.get!(GameSetting, "sMonthSunsdawn")
+      updated = Ash.get!(GameSetting, "sMonthSunsdawn", tenant: tenant())
       assert updated.value == %Ash.Union{type: :string, value: "Test Modified Month"}
 
       # Restore
       {:ok, _} =
-        RecordUpserter.import(config.records, config.resource, source_file_id: "Morrowind.esm")
+        RecordUpserter.import(config.records, config.resource,
+          source_file_id: "Morrowind.esm",
+          prefix: tenant()
+        )
 
-      restored = Ash.get!(GameSetting, "sMonthSunsdawn")
+      restored = Ash.get!(GameSetting, "sMonthSunsdawn", tenant: tenant())
       assert restored.value == original_value
     end
 
@@ -1571,13 +1638,13 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
         CellReference
         |> Ash.Query.filter(is_nil(transport_to))
         |> Ash.Query.limit(1)
-        |> Ash.read_one!()
+        |> Ash.read_one!(tenant: tenant())
 
       ref_with_transport =
         CellReference
         |> Ash.Query.filter(not is_nil(transport_to))
         |> Ash.Query.limit(1)
-        |> Ash.read_one!()
+        |> Ash.read_one!(tenant: tenant())
 
       # Build import records with the first record OMITTING transport_to entirely
       # (not setting it to nil, but not including the key at all)
@@ -1624,12 +1691,15 @@ defmodule Resdayn.Importer.RecordUpserterIntegrationTest do
           id_field: :id,
           relationship_key: :new_references,
           on_missing: :ignore,
-          source_file_id: "Morrowind.esm"
+          source_file_id: "Morrowind.esm",
+          prefix: tenant()
         )
 
       # Verify the transport_to field was updated despite first record omitting it
       updated_ref =
-        Ash.get!(CellReference, %{id: ref_with_transport.id, cell_id: ref_with_transport.cell_id})
+        Ash.get!(CellReference, %{id: ref_with_transport.id, cell_id: ref_with_transport.cell_id},
+          tenant: tenant()
+        )
 
       assert updated_ref.transport_to.coordinates.position.x == Decimal.new("999.0"),
              "transport_to should be updated even when first record in batch omits transport_to key"

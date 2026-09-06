@@ -12,23 +12,24 @@ defmodule Resdayn.Catalog.Export.EspBuilderTest do
         record_id: "hammer_repair",
         resource_type: :tool
       })
-      |> Ash.create!()
+      |> Ash.create!(tenant: tenant())
 
       Override
       |> Ash.Changeset.for_create(:create, %{
         record_id: "pick_master",
         resource_type: :tool
       })
-      |> Ash.create!()
+      |> Ash.create!(tenant: tenant())
 
       query =
         Override
         |> Ash.Query.filter(record_id in ["hammer_repair", "pick_master"])
+        |> Ash.Query.set_tenant(tenant())
 
       {:ok, binary} = EspBuilder.run(query)
       assert byte_size(binary) > 0
 
-      remaining = Ash.read!(query)
+      remaining = Ash.read!(query, tenant: tenant())
       assert remaining == []
     end
 
@@ -38,7 +39,7 @@ defmodule Resdayn.Catalog.Export.EspBuilderTest do
         record_id: "hammer_repair",
         resource_type: :tool
       })
-      |> Ash.create!()
+      |> Ash.create!(tenant: tenant())
 
       keeper =
         Override
@@ -46,15 +47,16 @@ defmodule Resdayn.Catalog.Export.EspBuilderTest do
           record_id: "pick_apprentice",
           resource_type: :tool
         })
-        |> Ash.create!()
+        |> Ash.create!(tenant: tenant())
 
       query =
         Override
         |> Ash.Query.filter(record_id == "hammer_repair")
+        |> Ash.Query.set_tenant(tenant())
 
       {:ok, _binary} = EspBuilder.run(query)
 
-      assert Ash.get!(Override, keeper.id)
+      assert Ash.get!(Override, keeper.id, tenant: tenant())
     end
   end
 end

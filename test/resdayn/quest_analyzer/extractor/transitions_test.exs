@@ -13,7 +13,7 @@ defmodule Resdayn.QuestAnalyzer.Extractor.TransitionsTest do
   alias Resdayn.QuestAnalyzer.{Extractor, LoadedData}
 
   setup_all do
-    data = LoadedData.load()
+    data = LoadedData.load([], tenant())
     {:ok, data: data, rows: Extractor.Transitions.discover(data)}
   end
 

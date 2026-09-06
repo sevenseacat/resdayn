@@ -14,7 +14,7 @@ defmodule Resdayn.QuestAnalyzer.Extractor.ItemsTest do
   )a
 
   setup_all do
-    data = LoadedData.load()
+    data = LoadedData.load([], tenant())
 
     {:ok,
      data: data,

@@ -7,7 +7,7 @@ defmodule Resdayn.QuestAnalyzer.Extractor.ActorsTest do
   alias Resdayn.QuestAnalyzer.{Extractor, LoadedData}
 
   setup_all do
-    data = LoadedData.load()
+    data = LoadedData.load([], tenant())
 
     {:ok,
      data: data,
@@ -57,7 +57,7 @@ defmodule Resdayn.QuestAnalyzer.Extractor.ActorsTest do
     end
 
     test "honors the LoadedData quest filter" do
-      data = LoadedData.load(["A1_4_MuzgobInformant"])
+      data = LoadedData.load(["A1_4_MuzgobInformant"], tenant())
       rows = Extractor.Actors.dialogue_speakers(data)
 
       assert Enum.all?(rows, &(&1.quest_version_id == "a1_4_muzgobinformant"))
