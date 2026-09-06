@@ -12,6 +12,13 @@ defmodule Resdayn.Catalog.World.NPC do
 
   actions do
     defaults [:read]
+
+    # Picking an NPC from a list needs two columns of twelve thousand rows, and
+    # the rest of the record is expensive enough to build that it dominates the
+    # page it's on.
+    read :names do
+      prepare build(select: [:id, :name], sort: [:name])
+    end
   end
 
   attributes do

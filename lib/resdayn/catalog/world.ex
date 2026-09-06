@@ -9,6 +9,7 @@ defmodule Resdayn.Catalog.World do
 
     resource __MODULE__.NPC do
       define :list_npcs, action: :read
+      define :list_npc_names, action: :names
       define :get_npc_by_id, action: :read, get_by: :id
     end
 
