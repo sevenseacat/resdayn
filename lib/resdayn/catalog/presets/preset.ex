@@ -44,6 +44,10 @@ defmodule Resdayn.Catalog.Presets.Preset do
     end
   end
 
+  preparations do
+    prepare build(sort: [:position])
+  end
+
   attributes do
     attribute :id, :string, primary_key?: true, allow_nil?: false
 

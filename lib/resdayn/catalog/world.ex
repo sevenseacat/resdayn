@@ -29,12 +29,14 @@ defmodule Resdayn.Catalog.World do
 
     resource __MODULE__.Region do
       define :list_regions, action: :read
+      define :list_populated_regions, action: :populated
       define :get_region_by_id, action: :read, get_by: :id
     end
 
     resource __MODULE__.Cell do
       define :get_cell_by_id, action: :read, get_by: :id
       define :named_cells_in_region, action: :named_cells_in_region, args: [:region_id]
+      define :list_exterior_cells, action: :exterior
     end
 
     resource __MODULE__.Cell.CellReference

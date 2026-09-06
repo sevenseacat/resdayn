@@ -17,12 +17,14 @@ defmodule Resdayn.QuestAnalyzer.Persister do
   Bulk-create actor involvement rows with on-conflict-do-nothing semantics.
   Returns the bulk-operation result from `Ash.bulk_create/4`.
   """
-  def actor_involvements(rows, tenant), do: bulk_upsert(rows, ActorInvolvement, :unique_involvement, tenant)
+  def actor_involvements(rows, tenant),
+    do: bulk_upsert(rows, ActorInvolvement, :unique_involvement, tenant)
 
   @doc """
   Bulk-create item involvement rows with on-conflict-do-nothing semantics.
   """
-  def item_involvements(rows, tenant), do: bulk_upsert(rows, ItemInvolvement, :unique_involvement, tenant)
+  def item_involvements(rows, tenant),
+    do: bulk_upsert(rows, ItemInvolvement, :unique_involvement, tenant)
 
   @doc """
   Rebuild transition rows for the quests these rows touch.

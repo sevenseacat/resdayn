@@ -20,6 +20,16 @@ defmodule Resdayn.Catalog.World.Cell do
 
       prepare build(sort: [name: :asc])
     end
+
+    @doc """
+    Cells that sit on the world grid, ie. the exterior. Interiors have no
+    `grid_position` — that's what distinguishes them in the file format.
+    """
+    read :exterior do
+      filter expr(not is_nil(grid_position))
+
+      prepare build(load: [:region, :display_name])
+    end
   end
 
   attributes do

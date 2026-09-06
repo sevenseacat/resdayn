@@ -6,13 +6,13 @@ defmodule Resdayn.Catalog.Dialogue.OrderedResponseRelationship do
   alias Resdayn.Catalog.Dialogue.Response
 
   @impl true
-  def load(topics, _opts, _context) do
+  def load(topics, _opts, context) do
     topic_ids = Enum.map(topics, & &1.id)
 
     all_responses =
       Response
       |> Ash.Query.filter(topic_id in ^topic_ids)
-      |> Ash.read!()
+      |> Ash.read!(tenant: context.tenant)
 
     # Group by exact topic_id
     by_topic = Enum.group_by(all_responses, fn r -> to_string(r.topic_id) end)
