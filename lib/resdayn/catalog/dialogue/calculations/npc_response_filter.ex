@@ -14,7 +14,7 @@ defmodule Resdayn.Catalog.Dialogue.Calculations.NPCResponseFilter do
     npc_id = context.arguments[:npc_id]
 
     if npc_id do
-      case NPCFilterHelpers.fetch_npc_data(npc_id) do
+      case NPCFilterHelpers.fetch_npc_data(npc_id, NPCFilterHelpers.tenant(context)) do
         {:ok, npc_info} ->
           NPCFilterHelpers.build_filter_expression(npc_info)
 

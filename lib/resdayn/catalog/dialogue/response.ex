@@ -21,14 +21,6 @@ defmodule Resdayn.Catalog.Dialogue.Response do
 
   actions do
     defaults [:read]
-
-    read :for_npc do
-      argument :npc_id, :string, allow_nil?: false
-      argument :topic, :string, allow_nil?: false
-
-      filter expr(valid_for_npc_id(npc_id: ^arg(:npc_id)))
-      filter expr(topic_id == ^arg(:topic))
-    end
   end
 
   attributes do
@@ -73,6 +65,10 @@ defmodule Resdayn.Catalog.Dialogue.Response do
               :boolean,
               Resdayn.Catalog.Dialogue.Calculations.NPCResponseFilter do
       argument :npc_id, :string
+
+      # Only needed when filtering on this calculation rather than loading it —
+      # see `NPCFilterHelpers.tenant/1`.
+      argument :tenant, :string, allow_nil?: true
     end
   end
 end

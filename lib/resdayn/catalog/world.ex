@@ -28,7 +28,6 @@ defmodule Resdayn.Catalog.World do
     end
 
     resource __MODULE__.Region do
-      define :list_regions, action: :read
       define :list_populated_regions, action: :populated
       define :get_region_by_id, action: :read, get_by: :id
     end

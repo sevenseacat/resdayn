@@ -12,11 +12,6 @@ defmodule Resdayn.Catalog.Dialogue.Topic do
   actions do
     defaults [:read]
 
-    read :for_npc do
-      argument :npc_id, :string, allow_nil?: false
-      filter expr(exists(responses, valid_for_npc?(npc_id: ^arg(:npc_id))))
-    end
-
     read :get_with_responses do
       get? true
 
@@ -40,14 +35,19 @@ defmodule Resdayn.Catalog.Dialogue.Topic do
             Ash.Query.load(query, [:related_quests, ordered_responses: response_loads])
 
           npc_id ->
-            Ash.Query.after_action(query, fn _query, results ->
+            # The tenant comes off the query: responses are preset-scoped, so a
+            # bare load would have no schema to look in.
+            Ash.Query.after_action(query, fn query, results ->
               filtered_results =
                 Enum.map(results, fn topic ->
                   topic
-                  |> Ash.load!([
-                    :related_quests,
-                    ordered_responses: response_loads ++ [valid_for_npc?: [npc_id: npc_id]]
-                  ])
+                  |> Ash.load!(
+                    [
+                      :related_quests,
+                      ordered_responses: response_loads ++ [valid_for_npc?: [npc_id: npc_id]]
+                    ],
+                    tenant: query.tenant
+                  )
                   |> Map.update!(:ordered_responses, fn responses ->
                     Enum.filter(responses, & &1.valid_for_npc?)
                   end)
@@ -81,6 +81,10 @@ defmodule Resdayn.Catalog.Dialogue.Topic do
               :integer,
               Resdayn.Catalog.Dialogue.Calculations.NPCResponseCount do
       argument :npc_id, :string, allow_nil?: true
+
+      # Only needed when filtering on this calculation rather than loading it —
+      # see `NPCFilterHelpers.tenant/1`.
+      argument :tenant, :string, allow_nil?: true
     end
 
     calculate :related_quests, :term, __MODULE__.RelatedQuests

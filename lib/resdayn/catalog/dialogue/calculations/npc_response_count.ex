@@ -15,7 +15,7 @@ defmodule Resdayn.Catalog.Dialogue.Calculations.NPCResponseCount do
     npc_id = context.arguments[:npc_id]
 
     if npc_id do
-      case NPCFilterHelpers.fetch_npc_data(npc_id) do
+      case NPCFilterHelpers.fetch_npc_data(npc_id, NPCFilterHelpers.tenant(context)) do
         {:ok, npc_info} ->
           build_count_expression(npc_info)
 

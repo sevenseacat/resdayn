@@ -4,11 +4,11 @@ defmodule Resdayn.Catalog.Changes.DeleteReferencableObject do
   @impl true
   def change(changeset, _opts, _context) do
     # Run after the specialized resource is destroyed
-    Ash.Changeset.after_action(changeset, fn _changeset, record ->
-      # Delete the corresponding ReferencableObject
+    Ash.Changeset.after_action(changeset, fn changeset, record ->
+      # Delete the corresponding ReferencableObject from the same preset.
       Resdayn.Catalog.World.ReferencableObject
-      |> Ash.get!(record.id)
-      |> Ash.destroy!(return_notifications?: true)
+      |> Ash.get!(record.id, tenant: changeset.tenant)
+      |> Ash.destroy!(return_notifications?: true, tenant: changeset.tenant)
 
       {:ok, record}
     end)

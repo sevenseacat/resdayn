@@ -18,12 +18,14 @@ defmodule Resdayn.Catalog.Changes.CreateReferencableObject do
       id = Ash.Changeset.get_attribute(changeset, :id)
       object_type = Keyword.get(opts, :object_type)
 
-      # Create ReferencableObject entry before the specialized resource
+      # Create ReferencableObject entry before the specialized resource, in the
+      # same preset as the record being created.
       Resdayn.Catalog.World.ReferencableObject
-      |> Ash.Changeset.for_create(:create, %{
-        id: id,
-        type: object_type
-      })
+      |> Ash.Changeset.for_create(
+        :create,
+        %{id: id, type: object_type},
+        tenant: changeset.tenant
+      )
       |> Ash.create!(return_notifications?: true)
 
       changeset

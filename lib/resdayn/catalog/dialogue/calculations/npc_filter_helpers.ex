@@ -10,17 +10,39 @@ defmodule Resdayn.Catalog.Dialogue.Calculations.NPCFilterHelpers do
   import Ash.Expr
 
   @doc """
+  The preset to look the NPC up in.
+
+  `context.tenant` is populated when the calculation is loaded directly, but not
+  when it's reached through a nested `exists(...)` in a filter — Ash builds a
+  structural context there, on the assumption that `expression/2` only assembles
+  an expression and never queries. These calculations do query, so callers
+  filtering on one have to pass the tenant as an argument.
+  """
+  def tenant(context), do: context.arguments[:tenant] || context.tenant
+
+  @doc """
   Fetches and caches NPC data needed for filtering.
 
   Uses process dictionary to cache the NPC data within the same request,
   preventing repeated database lookups when Ash evaluates expressions multiple times.
   """
-  def fetch_npc_data(npc_id) do
-    cache_key = {:npc_filter_cache, npc_id}
+  def fetch_npc_data(_npc_id, nil) do
+    raise ArgumentError,
+          "no tenant available to look the NPC up in. When filtering on one of " <>
+            "these calculations, pass the preset explicitly: " <>
+            "valid_for_npc?(npc_id: ^npc_id, tenant: ^tenant). Without this the " <>
+            "lookup fails the same way a missing NPC does, and the filter " <>
+            "silently matches nothing."
+  end
+
+  def fetch_npc_data(npc_id, tenant) do
+    # The tenant is part of the key: the same NPC id can exist in more than one
+    # preset, and a cache hit across presets would filter against the wrong one.
+    cache_key = {:npc_filter_cache, tenant, npc_id}
 
     case Process.get(cache_key) do
       nil ->
-        data = do_fetch_npc_data(npc_id)
+        data = do_fetch_npc_data(npc_id, tenant)
         Process.put(cache_key, data)
         data
 
@@ -29,13 +51,13 @@ defmodule Resdayn.Catalog.Dialogue.Calculations.NPCFilterHelpers do
     end
   end
 
-  defp do_fetch_npc_data(npc_id) do
-    case Ash.get(Resdayn.Catalog.World.NPC, npc_id, load: [:cell_references]) do
+  defp do_fetch_npc_data(npc_id, tenant) do
+    case Ash.get(Resdayn.Catalog.World.NPC, npc_id, tenant: tenant, load: [:cell_references]) do
       {:ok, npc} ->
         # Pre-compute the cell names where this NPC exists
         npc_cell_names =
           npc.cell_references
-          |> Ash.load!(:cell)
+          |> Ash.load!(:cell, tenant: tenant)
           |> Enum.map(& &1.cell.name)
           |> Enum.reject(&is_nil/1)
 
