@@ -23,6 +23,7 @@ defmodule Resdayn.Importer.RecordUpserter do
 
   - `:source_file_id` — the filename being imported (for tracking)
   - `:conflict_keys` — columns for ON CONFLICT (default: `[:id]`)
+  - `:prefix` — schema to write into, i.e. the preset's tenant (or nil for public)
   """
   def import(records, resource, opts \\ []) do
     if Enum.empty?(records) do
@@ -33,11 +34,12 @@ defmodule Resdayn.Importer.RecordUpserter do
       conflict_keys = Keyword.get(opts, :conflict_keys, [:id])
       source_file_id = Keyword.get(opts, :source_file_id)
       has_source_file_ids = Enum.any?(attributes, &(&1.name == :source_file_ids))
+      prefix = Keyword.get(opts, :prefix)
 
       referencable_type = get_referencable_type(resource)
 
       if referencable_type do
-        upsert_referencable_objects(records, referencable_type)
+        upsert_referencable_objects(records, referencable_type, prefix)
       end
 
       {prepare_time, prepared} =
@@ -60,7 +62,8 @@ defmodule Resdayn.Importer.RecordUpserter do
               table: table,
               conflict_keys: conflict_keys,
               source_file_id: source_file_id,
-              has_source_file_ids: has_source_file_ids
+              has_source_file_ids: has_source_file_ids,
+              prefix: prefix
             )
           end,
           :millisecond
@@ -97,7 +100,10 @@ defmodule Resdayn.Importer.RecordUpserter do
   end
 
   @doc false
-  def upsert_referencable_objects(records, object_type) do
+  def upsert_referencable_objects(records, object_type, prefix \\ nil) do
+    target =
+      if prefix, do: ~s|"#{prefix}"."referencable_objects"|, else: ~s|"referencable_objects"|
+
     ref_records =
       Enum.map(records, fn record ->
         %{id: record.id, type: Atom.to_string(object_type)}
@@ -115,7 +121,7 @@ defmodule Resdayn.Importer.RecordUpserter do
         |> Enum.join(", ")
 
       sql = """
-      INSERT INTO "referencable_objects" ("id", "type")
+      INSERT INTO #{target} ("id", "type")
       VALUES #{placeholders}
       ON CONFLICT ("id") DO UPDATE SET "type" = EXCLUDED."type"
       """

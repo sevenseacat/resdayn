@@ -30,10 +30,10 @@ defmodule Resdayn.Importer.Helpers do
 
   This is used to determine whether effects use skills or attributes.
   """
-  def build_magic_effect_template_lookup do
+  def build_magic_effect_template_lookup(tenant \\ nil) do
     Resdayn.Catalog.Mechanics.MagicEffectTemplate
     |> Ash.Query.select([:id, :game_setting_id])
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Map.new(fn template ->
       {template.id, template.game_setting_id}
     end)

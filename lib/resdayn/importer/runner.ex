@@ -3,6 +3,13 @@ defmodule Resdayn.Importer.Runner do
   Run a full import for a given file.
 
   `filename` should be the base filename for an ESM/ESP file in `priv/data`, eg. "Morrowind.esm"
+
+  ## Options
+
+  - `:tenant` — the preset schema to import into, eg. `"preset_main"`. For
+    `strategy :context` the Ash tenant *is* the schema name, so this doubles as
+    the SQL prefix. Omit to write to `public`.
+  - `:log_level` — defaults to `:notice`
   """
 
   require Logger
@@ -89,7 +96,10 @@ defmodule Resdayn.Importer.Runner do
             Record.JournalEntry
           ]
           |> Enum.each(fn record_type ->
-            import_record_type(record_type, records, filename: filename)
+            import_record_type(record_type, records,
+              filename: filename,
+              prefix: Keyword.get(opts, :tenant)
+            )
           end)
         end,
         :millisecond
@@ -141,7 +151,8 @@ defmodule Resdayn.Importer.Runner do
         relationship_key: config.relationship_key,
         deleted_key: config[:deleted_key],
         on_missing: config.on_missing,
-        source_file_id: source_file_id
+        source_file_id: source_file_id,
+        prefix: Keyword.get(opts, :prefix)
       )
 
     {:children, stats}
@@ -155,7 +166,8 @@ defmodule Resdayn.Importer.Runner do
         config.records,
         config.resource,
         source_file_id: source_file_id,
-        conflict_keys: config[:conflict_keys] || [:id]
+        conflict_keys: config[:conflict_keys] || [:id],
+        prefix: Keyword.get(opts, :prefix)
       )
 
     {:record, stats}

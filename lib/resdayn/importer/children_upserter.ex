@@ -56,7 +56,8 @@ defmodule Resdayn.Importer.ChildrenUpserter do
       source_file_id: source_file_id,
       has_source_file_ids: has_source_file_ids,
       table: table,
-      attributes: attributes
+      attributes: attributes,
+      prefix: Keyword.get(opts, :prefix)
     ]
 
     {time, stats} =
@@ -97,6 +98,7 @@ defmodule Resdayn.Importer.ChildrenUpserter do
     on_missing = Keyword.fetch!(opts, :on_missing)
     source_file_id = Keyword.fetch!(opts, :source_file_id)
     has_source_file_ids = Keyword.fetch!(opts, :has_source_file_ids)
+    prefix = Keyword.get(opts, :prefix)
 
     # Flatten
     {all_upserts, all_deletes} = flatten_children(records, attributes, opts)
@@ -104,7 +106,7 @@ defmodule Resdayn.Importer.ChildrenUpserter do
     # Handle on_missing: :destroy
     missing_deletes =
       if on_missing == :destroy do
-        find_missing_keys(records, all_upserts, table, id_field, parent_key)
+        find_missing_keys(records, all_upserts, table, id_field, parent_key, prefix)
       else
         []
       end
@@ -117,11 +119,12 @@ defmodule Resdayn.Importer.ChildrenUpserter do
         table: table,
         conflict_keys: [id_field, parent_key],
         source_file_id: source_file_id,
-        has_source_file_ids: has_source_file_ids
+        has_source_file_ids: has_source_file_ids,
+        prefix: prefix
       )
 
     # Delete
-    delete_count = execute_deletes(total_deletes, table, id_field, parent_key)
+    delete_count = execute_deletes(total_deletes, table, id_field, parent_key, prefix)
 
     %{created: upsert_count, deleted: delete_count}
   end
@@ -172,7 +175,7 @@ defmodule Resdayn.Importer.ChildrenUpserter do
   # on_missing: :destroy — find keys present in DB but absent from import
   # ---------------------------------------------------------------------------
 
-  defp find_missing_keys(records, all_upserts, table, id_field, parent_key) do
+  defp find_missing_keys(records, all_upserts, table, id_field, parent_key, prefix) do
     parent_ids = Enum.map(records, & &1.id)
 
     incoming_keys =
@@ -183,7 +186,7 @@ defmodule Resdayn.Importer.ChildrenUpserter do
         where: field(r, ^parent_key) in ^parent_ids,
         select: {field(r, ^id_field), field(r, ^parent_key)}
       )
-      |> Repo.all()
+      |> Repo.all(prefix: prefix)
       |> MapSet.new()
 
     MapSet.difference(existing_keys, incoming_keys)
@@ -194,9 +197,9 @@ defmodule Resdayn.Importer.ChildrenUpserter do
   # Deletes
   # ---------------------------------------------------------------------------
 
-  defp execute_deletes([], _table, _id_field, _parent_key), do: 0
+  defp execute_deletes([], _table, _id_field, _parent_key, _prefix), do: 0
 
-  defp execute_deletes(delete_keys, table, id_field, parent_key) do
+  defp execute_deletes(delete_keys, table, id_field, parent_key, prefix) do
     delete_keys
     |> Enum.chunk_every(500)
     |> Enum.reduce(0, fn batch, count ->
@@ -208,7 +211,7 @@ defmodule Resdayn.Importer.ChildrenUpserter do
             field(r, ^id_field) == ^id and field(r, ^parent_key) == ^parent_id
           )
         end)
-        |> Repo.delete_all()
+        |> Repo.delete_all(prefix: prefix)
 
       count + deleted
     end)

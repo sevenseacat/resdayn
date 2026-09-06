@@ -22,14 +22,19 @@ defmodule Resdayn.Importer.FactionResolver do
   # normal rules — a stray apostrophe.
   @aliases %{"Fighter's Guild" => "Fighters Guild"}
 
-  def build_index do
+  @doc """
+  Build the lookup from a preset's schema, or from an already-loaded list of
+  factions. Factions are preset-scoped, so which ones exist depends on which
+  files the preset imported.
+  """
+  def build_index(tenant) when is_binary(tenant) or is_nil(tenant) do
     Resdayn.Catalog.Characters.Faction
     |> Ash.Query.select([:id, :name])
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> build_index()
   end
 
-  def build_index(factions) do
+  def build_index(factions) when is_list(factions) do
     factions
     |> Enum.reject(&(to_string(&1.name) == "<Deprecated>"))
     |> Enum.reduce(%{}, fn faction, acc ->

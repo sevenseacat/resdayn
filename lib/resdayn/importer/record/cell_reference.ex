@@ -2,10 +2,10 @@ defmodule Resdayn.Importer.Record.CellReference do
   use Resdayn.Importer.Record
   alias Resdayn.Importer.Helpers
 
-  def process(records, _opts) do
+  def process(records, opts) do
     # TR has a lot of dodgy body parts and other non-referencable things as references for some reason?
     referencable =
-      Ash.read!(Resdayn.Catalog.World.ReferencableObject)
+      Ash.read!(Resdayn.Catalog.World.ReferencableObject, tenant: opts[:prefix])
       |> Enum.map(&to_string(&1.id))
       |> MapSet.new()
 

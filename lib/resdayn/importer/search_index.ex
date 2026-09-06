@@ -38,19 +38,25 @@ defmodule Resdayn.Importer.SearchIndex do
     {Resdayn.Catalog.World.CreatureLevelledList, :creature_levelled_list}
   ]
 
-  def rebuild do
-    Resdayn.Repo.query!("TRUNCATE search_index")
+  @doc """
+  Rebuild the search index for one preset.
 
-    spell_task = Task.async(fn -> insert(build_spell_entries()) end)
-    magic_effect_task = Task.async(fn -> insert(build_magic_effect_entries()) end)
+  `tenant` is the preset's schema, eg. `"preset_main"`. Everything read and
+  written here is preset-scoped, so it has to be threaded all the way down.
+  """
+  def rebuild(tenant \\ nil) do
+    Resdayn.Repo.query!("TRUNCATE #{qualified("search_index", tenant)}")
+
+    spell_task = Task.async(fn -> insert(build_spell_entries(tenant), tenant) end)
+    magic_effect_task = Task.async(fn -> insert(build_magic_effect_entries(tenant), tenant) end)
 
     name_count =
       @searchable_resources
       |> Task.async_stream(
         fn resource ->
           resource
-          |> build_entries()
-          |> insert()
+          |> build_entries(tenant)
+          |> insert(tenant)
         end,
         ordered: false
       )
@@ -61,8 +67,8 @@ defmodule Resdayn.Importer.SearchIndex do
       |> Task.async_stream(
         fn resource ->
           resource
-          |> build_id_entries()
-          |> insert()
+          |> build_id_entries(tenant)
+          |> insert(tenant)
         end,
         ordered: false
       )
@@ -71,10 +77,10 @@ defmodule Resdayn.Importer.SearchIndex do
     name_count + id_count + Task.await(spell_task) + Task.await(magic_effect_task)
   end
 
-  defp build_entries({resource, type, icon_field}) do
+  defp build_entries({resource, type, icon_field}, tenant) do
     resource
     |> Ash.Query.filter(not is_nil(name) and name != "")
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Enum.map(fn record ->
       %{
         id: "#{type}:#{record.id}",
@@ -85,9 +91,9 @@ defmodule Resdayn.Importer.SearchIndex do
     end)
   end
 
-  defp build_id_entries({resource, type}) do
+  defp build_id_entries({resource, type}, tenant) do
     resource
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Enum.map(fn record ->
       %{
         id: "#{type}:#{record.id}",
@@ -98,10 +104,10 @@ defmodule Resdayn.Importer.SearchIndex do
     end)
   end
 
-  defp build_spell_entries do
+  defp build_spell_entries(tenant) do
     Resdayn.Catalog.Mechanics.Spell
     |> Ash.Query.filter(not is_nil(name) and name != "")
-    |> Ash.read!(load: [effects: [magic_effect: [:icon_filename]]])
+    |> Ash.read!(tenant: tenant, load: [effects: [magic_effect: [:icon_filename]]])
     |> Enum.map(fn spell ->
       %{
         id: "spell:#{spell.id}",
@@ -122,10 +128,10 @@ defmodule Resdayn.Importer.SearchIndex do
 
   # Magic effects use a module calculation for `name`, so we can't filter at the
   # database level — load all and trust they have valid names.
-  defp build_magic_effect_entries do
+  defp build_magic_effect_entries(tenant) do
     Resdayn.Catalog.Mechanics.MagicEffect
     |> Ash.Query.load([:name, :icon_filename])
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Enum.map(fn effect ->
       %{
         id: "magic_effect:#{effect.id}",
@@ -136,9 +142,12 @@ defmodule Resdayn.Importer.SearchIndex do
     end)
   end
 
-  defp insert(records) do
+  defp insert(records, tenant) do
     "search_index"
-    |> Resdayn.Repo.insert_all(records)
+    |> Resdayn.Repo.insert_all(records, prefix: tenant)
     |> elem(0)
   end
+
+  defp qualified(table, nil), do: ~s|"#{table}"|
+  defp qualified(table, tenant), do: ~s|"#{tenant}"."#{table}"|
 end

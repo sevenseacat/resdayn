@@ -13,6 +13,10 @@ defmodule Resdayn.Catalog.World.NPC.SkillValue do
     defaults [:read]
   end
 
+  multitenancy do
+    strategy :context
+  end
+
   attributes do
     attribute :value, :integer, allow_nil?: false, constraints: [min: 0]
   end

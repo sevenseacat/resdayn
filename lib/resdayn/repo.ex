@@ -1,8 +1,19 @@
 defmodule Resdayn.Repo do
   use AshPostgres.Repo, otp_app: :resdayn
 
+  @doc """
+  Schemas that tenant migrations run against — one per preset.
+
+  Must stay in step with the `manage_tenant` template on
+  `Resdayn.Catalog.Presets.Preset`; `PresetTest` asserts both agree.
+  """
+  def all_tenants do
+    Resdayn.Catalog.Presets.list_presets!()
+    |> Enum.map(&Resdayn.Catalog.Presets.tenant/1)
+  end
+
   def min_pg_version do
-    %Version{major: 14, minor: 1, patch: 0}
+    %Version{major: 17, minor: 4, patch: 0}
   end
 
   # Don't open unnecessary transactions

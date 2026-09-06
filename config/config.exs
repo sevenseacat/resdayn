@@ -3,6 +3,7 @@ import Config
 config :resdayn,
   ecto_repos: [Resdayn.Repo],
   ash_domains: [
+    Resdayn.Catalog.Presets,
     Resdayn.Catalog.QuestAnalysis,
     Resdayn.Catalog.Export,
     Resdayn.Catalog.Items,

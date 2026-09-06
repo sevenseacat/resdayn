@@ -14,6 +14,11 @@ defmodule Resdayn.Catalog.Importable do
 
     def transform(dsl_state) do
       dsl_state
+      |> Spark.Dsl.Transformer.set_option([:multitenancy], :strategy, :context)
+      # Setting options from a transformer skips the DSL's own defaults, so
+      # `global?` would be nil rather than false — and Ash's update path does
+      # `not multitenancy_global?(resource)`, which raises on nil.
+      |> Spark.Dsl.Transformer.set_option([:multitenancy], :global?, false)
       |> Ash.Resource.Builder.add_attribute(:flags, {:array, Resdayn.Catalog.Flags},
         allow_nil?: false,
         default: []

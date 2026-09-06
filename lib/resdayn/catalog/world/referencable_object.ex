@@ -13,6 +13,10 @@ defmodule Resdayn.Catalog.World.ReferencableObject do
     defaults [:read]
   end
 
+  multitenancy do
+    strategy :context
+  end
+
   attributes do
     attribute :id, Resdayn.Catalog.Types.RecordId,
       primary_key?: true,

@@ -13,6 +13,10 @@ defmodule Resdayn.Catalog.Items.Ingredient.Effect do
     defaults [:read]
   end
 
+  multitenancy do
+    strategy :context
+  end
+
   relationships do
     belongs_to :ingredient, Resdayn.Catalog.Items.Ingredient,
       primary_key?: true,

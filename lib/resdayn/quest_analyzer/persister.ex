@@ -17,12 +17,12 @@ defmodule Resdayn.QuestAnalyzer.Persister do
   Bulk-create actor involvement rows with on-conflict-do-nothing semantics.
   Returns the bulk-operation result from `Ash.bulk_create/4`.
   """
-  def actor_involvements(rows), do: bulk_upsert(rows, ActorInvolvement, :unique_involvement)
+  def actor_involvements(rows, tenant), do: bulk_upsert(rows, ActorInvolvement, :unique_involvement, tenant)
 
   @doc """
   Bulk-create item involvement rows with on-conflict-do-nothing semantics.
   """
-  def item_involvements(rows), do: bulk_upsert(rows, ItemInvolvement, :unique_involvement)
+  def item_involvements(rows, tenant), do: bulk_upsert(rows, ItemInvolvement, :unique_involvement, tenant)
 
   @doc """
   Rebuild transition rows for the quests these rows touch.
@@ -33,25 +33,26 @@ defmodule Resdayn.QuestAnalyzer.Persister do
   rows' quest versions keeps a quest-scoped analyzer run from wiping other
   quests' transitions.
   """
-  def transitions(rows) do
+  def transitions(rows, tenant) do
     rows
     |> Enum.map(& &1.quest_version_id)
     |> Enum.uniq()
-    |> clear_transitions()
+    |> clear_transitions(tenant)
 
-    Ash.bulk_create!(rows, Transition, :create, return_errors?: true)
+    Ash.bulk_create!(rows, Transition, :create, tenant: tenant, return_errors?: true)
   end
 
-  defp clear_transitions([]), do: :ok
+  defp clear_transitions([], _tenant), do: :ok
 
-  defp clear_transitions(quest_version_ids) do
+  defp clear_transitions(quest_version_ids, tenant) do
     Transition
     |> Ash.Query.filter(quest_version_id in ^quest_version_ids)
-    |> Ash.bulk_destroy!(:destroy, %{}, return_errors?: true)
+    |> Ash.bulk_destroy!(:destroy, %{}, tenant: tenant, return_errors?: true)
   end
 
-  defp bulk_upsert(rows, resource, identity) do
+  defp bulk_upsert(rows, resource, identity, tenant) do
     Ash.bulk_create!(rows, resource, :create,
+      tenant: tenant,
       upsert?: true,
       upsert_identity: identity,
       upsert_fields: [],

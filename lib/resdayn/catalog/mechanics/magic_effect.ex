@@ -13,6 +13,10 @@ defmodule Resdayn.Catalog.Mechanics.MagicEffect do
     defaults [:read]
   end
 
+  multitenancy do
+    strategy :context
+  end
+
   attributes do
     attribute :id, :ci_string, primary_key?: true, allow_nil?: false
   end

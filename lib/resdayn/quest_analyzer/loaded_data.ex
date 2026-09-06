@@ -39,19 +39,20 @@ defmodule Resdayn.QuestAnalyzer.LoadedData do
   import Resdayn.QuestAnalyzer.Helpers
   alias Resdayn.QuestAnalyzer.ScriptParser
 
-  def load(quest_ids \\ []) do
-    quest_versions = time(fn -> load_quest_versions(quest_ids) end, "quest versions")
-    script_text_map = time(&load_script_text_map/0, "script text")
+  def load(quest_ids \\ [], tenant \\ nil) do
+    quest_versions = time(fn -> load_quest_versions(quest_ids, tenant) end, "quest versions")
+    script_text_map = time(fn -> load_script_text_map(tenant) end, "script text")
 
     %__MODULE__{
       quest_versions: quest_versions,
       scripts: time(fn -> parse_scripts(script_text_map) end, "scripts"),
       dialogue_responses:
-        time(fn -> load_dialogue_responses(script_text_map) end, "dialogue responses"),
-      npcs: time(&load_npcs/0, "npcs"),
-      creatures: time(&load_creatures/0, "creatures"),
-      containers: time(&load_containers/0, "containers"),
-      referencable_objects: time(&load_referencable_objects/0, "referencable objects")
+        time(fn -> load_dialogue_responses(script_text_map, tenant) end, "dialogue responses"),
+      npcs: time(fn -> load_npcs(tenant) end, "npcs"),
+      creatures: time(fn -> load_creatures(tenant) end, "creatures"),
+      containers: time(fn -> load_containers(tenant) end, "containers"),
+      referencable_objects:
+        time(fn -> load_referencable_objects(tenant) end, "referencable objects")
     }
   end
 
@@ -120,7 +121,7 @@ defmodule Resdayn.QuestAnalyzer.LoadedData do
     end
   end
 
-  defp load_quest_versions(quest_ids) do
+  defp load_quest_versions(quest_ids, tenant) do
     query = Ash.Query.for_read(Resdayn.Catalog.Dialogue.QuestVersion, :read)
 
     if quest_ids != [] do
@@ -128,7 +129,7 @@ defmodule Resdayn.QuestAnalyzer.LoadedData do
     else
       query
     end
-    |> Ash.read!(load: [:journal_entries])
+    |> Ash.read!(tenant: tenant, load: [:journal_entries])
     |> Map.new(fn qv -> {str(qv.id), qv} end)
   end
 
@@ -136,9 +137,9 @@ defmodule Resdayn.QuestAnalyzer.LoadedData do
   # the script_map argument to ScriptParser.extract_journal_commands/3 so that
   # StartScript references can be followed during parsing. Not exposed on
   # LoadedData — once parsing finishes nothing else needs the raw text.
-  defp load_script_text_map do
+  defp load_script_text_map(tenant) do
     Resdayn.Catalog.Mechanics.Script
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Map.new(fn script -> {str(script.id), script.text} end)
   end
 
@@ -157,13 +158,13 @@ defmodule Resdayn.QuestAnalyzer.LoadedData do
   #
   # eg. dialogue response 2013624711243725845 for TG_LootAldruhnMG uses a nested
   # StartScript to disable all of the NPCs and spawn the required item
-  def load_dialogue_responses(script_map) do
+  def load_dialogue_responses(script_map, tenant) do
     Resdayn.Catalog.Dialogue.Response
     |> Ash.Query.for_read(:read)
     |> Ash.Query.filter(
       ilike(script_content, "%journal%") or ilike(script_content, "%startscript%")
     )
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> perform_async(fn response ->
       Map.update!(response, :script_content, &parse_content(&1, script_map))
     end)
@@ -179,31 +180,31 @@ defmodule Resdayn.QuestAnalyzer.LoadedData do
     ScriptParser.extract_journal_commands(content, script_map, follow_scripts: true)
   end
 
-  defp load_npcs do
+  defp load_npcs(tenant) do
     Resdayn.Catalog.World.NPC
     |> Ash.Query.for_read(:read)
-    |> Ash.read!(load: [:cell_id])
+    |> Ash.read!(tenant: tenant, load: [:cell_id])
     |> Map.new(fn npc -> {str(npc.id), npc} end)
   end
 
-  defp load_creatures do
+  defp load_creatures(tenant) do
     Resdayn.Catalog.World.Creature
     |> Ash.Query.for_read(:read)
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Map.new(fn creature -> {str(creature.id), creature} end)
   end
 
-  defp load_containers do
+  defp load_containers(tenant) do
     Resdayn.Catalog.World.Container
     |> Ash.Query.for_read(:read)
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Map.new(fn container -> {str(container.id), container} end)
   end
 
-  defp load_referencable_objects do
+  defp load_referencable_objects(tenant) do
     Resdayn.Catalog.World.ReferencableObject
     |> Ash.Query.for_read(:read)
-    |> Ash.read!()
+    |> Ash.read!(tenant: tenant)
     |> Map.new(fn ro -> {str(ro.id), ro.type} end)
   end
 

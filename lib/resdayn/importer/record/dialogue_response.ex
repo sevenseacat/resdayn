@@ -1,14 +1,14 @@
 defmodule Resdayn.Importer.Record.DialogueResponse do
   use Resdayn.Importer.Record
 
-  def process(records, _opts) do
+  def process(records, opts) do
     npcs =
-      Ash.read!(Resdayn.Catalog.World.NPC)
+      Ash.read!(Resdayn.Catalog.World.NPC, tenant: opts[:prefix])
       |> Enum.map(&String.downcase(to_string(&1.id)))
       |> MapSet.new()
 
     creatures =
-      Ash.read!(Resdayn.Catalog.World.Creature)
+      Ash.read!(Resdayn.Catalog.World.Creature, tenant: opts[:prefix])
       |> Enum.map(&String.downcase(to_string(&1.id)))
       |> MapSet.new()
 

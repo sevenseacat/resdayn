@@ -110,6 +110,7 @@ defmodule Resdayn.Importer.Upsert do
   - `:conflict_keys` — list of atom column names for ON CONFLICT
   - `:source_file_id` — for source_file_ids CASE merging (or nil)
   - `:has_source_file_ids` — boolean, whether the table has that column
+  - `:prefix` — schema to write into, i.e. the preset's tenant (or nil for public)
   """
   def execute(records, opts) when is_list(records) do
     if records == [] do
@@ -119,6 +120,7 @@ defmodule Resdayn.Importer.Upsert do
       conflict_keys = Keyword.fetch!(opts, :conflict_keys)
       source_file_id = Keyword.get(opts, :source_file_id)
       has_source_file_ids = Keyword.get(opts, :has_source_file_ids, false)
+      prefix = Keyword.get(opts, :prefix)
 
       columns = collect_columns(records)
 
@@ -132,7 +134,8 @@ defmodule Resdayn.Importer.Upsert do
         count =
           upsert_batch(batch, table, columns, conflict_keys, update_columns,
             source_file_id: source_file_id,
-            has_source_file_ids: has_source_file_ids
+            has_source_file_ids: has_source_file_ids,
+            prefix: prefix
           )
 
         total + count
@@ -174,11 +177,24 @@ defmodule Resdayn.Importer.Upsert do
         has_source_file_ids: has_source_file_ids
       )
 
-    sql = build_upsert_sql(table, column_list, placeholders, conflict_list, set_clause)
+    sql =
+      build_upsert_sql(
+        qualified_table(table, Keyword.get(opts, :prefix)),
+        column_list,
+        placeholders,
+        conflict_list,
+        set_clause
+      )
 
     result = Repo.query!(sql, params)
     result.num_rows
   end
+
+  # Only the INSERT target gets schema-qualified. `ON CONFLICT DO UPDATE SET`
+  # must refer to the target by its bare table name — `schema.table.column`
+  # is not valid there — so `build_set_clause_and_params/6` keeps using `table`.
+  defp qualified_table(table, nil), do: ~s|"#{table}"|
+  defp qualified_table(table, prefix), do: ~s|"#{prefix}"."#{table}"|
 
   # ($1, $2, $3), ($4, $5, $6), ...
   defp build_placeholders(num_rows, num_columns) do
@@ -240,16 +256,17 @@ defmodule Resdayn.Importer.Upsert do
     end
   end
 
-  defp build_upsert_sql(table, column_list, placeholders, conflict_list, set_clause) do
+  # `target` arrives already quoted, and schema-qualified when writing to a preset.
+  defp build_upsert_sql(target, column_list, placeholders, conflict_list, set_clause) do
     if set_clause == "" do
       """
-      INSERT INTO "#{table}" (#{column_list})
+      INSERT INTO #{target} (#{column_list})
       VALUES #{placeholders}
       ON CONFLICT (#{conflict_list}) DO NOTHING
       """
     else
       """
-      INSERT INTO "#{table}" (#{column_list})
+      INSERT INTO #{target} (#{column_list})
       VALUES #{placeholders}
       ON CONFLICT (#{conflict_list})
       DO UPDATE SET #{set_clause}

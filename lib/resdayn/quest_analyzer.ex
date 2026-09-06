@@ -15,8 +15,8 @@ defmodule Resdayn.QuestAnalyzer do
 
   alias __MODULE__.{Extractor, LoadedData, Persister}
 
-  def run(quest_ids \\ []) do
-    data = time(fn -> LoadedData.load(quest_ids) end, "load")
+  def run(quest_ids \\ [], tenant \\ nil) do
+    data = time(fn -> LoadedData.load(quest_ids, tenant) end, "load")
 
     actor_rows =
       time(
@@ -28,7 +28,7 @@ defmodule Resdayn.QuestAnalyzer do
         "extract actor involvements"
       )
 
-    time(fn -> Persister.actor_involvements(actor_rows) end, "persist actor involvements")
+    time(fn -> Persister.actor_involvements(actor_rows, tenant) end, "persist actor involvements")
 
     item_rows =
       time(
@@ -39,7 +39,7 @@ defmodule Resdayn.QuestAnalyzer do
         "extract item involvements"
       )
 
-    time(fn -> Persister.item_involvements(item_rows) end, "persist item involvements")
+    time(fn -> Persister.item_involvements(item_rows, tenant) end, "persist item involvements")
 
     transition_rows =
       time(
@@ -51,7 +51,7 @@ defmodule Resdayn.QuestAnalyzer do
         "extract transitions"
       )
 
-    time(fn -> Persister.transitions(transition_rows) end, "persist transitions")
+    time(fn -> Persister.transitions(transition_rows, tenant) end, "persist transitions")
 
     %{
       actor_involvements: length(actor_rows),

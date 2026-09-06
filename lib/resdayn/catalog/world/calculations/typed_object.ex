@@ -15,7 +15,7 @@ defmodule Resdayn.Catalog.Calculations.TypedObject do
   end
 
   @impl true
-  def calculate(records, opts, _context) do
+  def calculate(records, opts, context) do
     {get_type, get_id} = accessors(opts)
 
     # Group by object type for efficient batch loading
@@ -27,10 +27,12 @@ defmodule Resdayn.Catalog.Calculations.TypedObject do
         object_ids = Enum.map(entries, get_id)
         resource = Resdayn.Catalog.World.ReferencableObject.Type.type_to_resource(type)
 
+        # The tenant has to be carried across: the resource being resolved is
+        # itself preset-scoped, so a bare read would have no schema to look in.
         resource
         |> Ash.Query.for_read(:read)
         |> Ash.Query.filter(id in ^object_ids)
-        |> Ash.read!()
+        |> Ash.read!(tenant: context.tenant)
         |> Enum.map(&{to_string(&1.id), &1})
       end)
       |> Map.new()

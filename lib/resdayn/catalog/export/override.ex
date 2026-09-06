@@ -20,6 +20,10 @@ defmodule Resdayn.Catalog.Export.Override do
     end
   end
 
+  multitenancy do
+    strategy :context
+  end
+
   attributes do
     uuid_v7_primary_key :id
 

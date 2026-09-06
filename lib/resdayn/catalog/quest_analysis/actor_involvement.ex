@@ -87,6 +87,10 @@ defmodule Resdayn.Catalog.QuestAnalysis.ActorInvolvement do
     end
   end
 
+  multitenancy do
+    strategy :context
+  end
+
   attributes do
     uuid_primary_key :id
 

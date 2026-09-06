@@ -11,8 +11,8 @@ defmodule Resdayn.Importer.Record.MagicEffect do
 
   alias Resdayn.Importer.Helpers
 
-  def process(records, _opts) do
-    template_lookup = Helpers.build_magic_effect_template_lookup()
+  def process(records, opts) do
+    template_lookup = Helpers.build_magic_effect_template_lookup(opts[:prefix])
 
     # Collect effects from all sources
     effects =
