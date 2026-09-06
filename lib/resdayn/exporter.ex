@@ -23,7 +23,10 @@ defmodule Resdayn.Exporter do
   end
 
   defp frame_record({type_code, flags_map, subrecords}) do
-    framed_subrecords = Enum.map(subrecords, &frame_subrecord/1)
+    framed_subrecords = Enum.map(subrecords, fn {subtype, data} ->
+      [<<subtype::char(4), byte_size(data)::uint32()>>, data]
+    end)
+
     subrecord_size = IO.iodata_length(framed_subrecords)
 
     flags =
@@ -36,12 +39,8 @@ defmodule Resdayn.Exporter do
       )
 
     [
-      <<type_code::binary-size(4), subrecord_size::uint32(), 0::uint32(), flags::uint32()>>,
+      <<type_code::char(4), subrecord_size::uint32(), 0::uint32(), flags::uint32()>>,
       framed_subrecords
     ]
-  end
-
-  defp frame_subrecord({subtype, data}) do
-    [<<subtype::binary-size(4), byte_size(data)::uint32()>>, data]
   end
 end
