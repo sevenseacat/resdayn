@@ -41,6 +41,11 @@ defmodule Resdayn.Catalog.QuestAnalysis.Transition do
         match_with: [dialogue_response_topic_id: :topic_id]
     end
 
+    custom_indexes do
+      # Dialogue.Topic counts its related quests through this column.
+      index [:dialogue_response_topic_id]
+    end
+
     check_constraints do
       check_constraint :dialogue_response_id,
         name: "exactly_one_source",

@@ -8,6 +8,11 @@ defmodule Resdayn.Catalog.World.Cell do
   postgres do
     table "cells"
     repo Resdayn.Repo
+
+    custom_indexes do
+      # Region.cell_count, and the region index page's filter on it.
+      index [:region_id]
+    end
   end
 
   actions do

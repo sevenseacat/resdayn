@@ -15,7 +15,11 @@ defmodule Resdayn.Catalog.Dialogue.Response do
     custom_indexes do
       index [:previous_response_id]
       index [:next_response_id]
-      index [:id, :topic_id]
+
+      # Counting a topic's responses is the dialogue index page's whole cost, and
+      # the primary key is `(id, topic_id)` -- with topic_id trailing, Postgres
+      # can only scan the entire index per topic rather than seek into it.
+      index [:topic_id]
     end
   end
 
