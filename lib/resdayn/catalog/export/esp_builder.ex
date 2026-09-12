@@ -14,12 +14,13 @@ defmodule Resdayn.Catalog.Export.EspBuilder do
   Designed to be used as a Cinder bulk action function — accepts `(query, opts)`.
   Returns `{:ok, binary}` on success.
   """
-  def run(query, _opts \\ []) do
-    overrides = Ash.read!(query, load: :record)
+  def run(query, opts \\ []) do
+    opts = Keyword.put(opts, :load, [:record])
+    overrides = Ash.read!(query, opts)
     records = Enum.map(overrides, & &1.record)
 
     {:ok, binary} = Resdayn.Exporter.build([build_header() | records])
-    Ash.bulk_destroy(query, :destroy, %{})
+    Ash.bulk_destroy(query, :destroy, %{}, opts)
     {:ok, binary}
   end
 
