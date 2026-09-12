@@ -14,8 +14,13 @@ defmodule Mix.Tasks.Resdayn.ExportDemo do
   @output_path "../exported/something_prepared_earlier.esp"
   @morrowind_esm_size 79_837_557
 
-  # Indoors in Gnisis — the dialogue NPC who walks over and coughs
-  @npc "athal nerano"
+  # Outdoors in Gnisis — the dialogue NPC who walks over and coughs
+  @npc "hainab lasamsi"
+
+  # Seconds between putting the lockpick away and Hainab setting off, to leave
+  # room for the "let's think about what we've actually done here" bit. His run
+  # from Arvs-Drelen adds to this, so tune it down once that leg is timed.
+  @spiel_delay 5
 
   def run(_argv) do
     records = [attention_script(), greeting(), many_others(), journal()]
@@ -44,33 +49,67 @@ defmodule Mix.Tasks.Resdayn.ExportDemo do
     %Script{
       id: "goatmire_attention",
       start_script: true,
-      local_variables: ["dist", "px", "py", "pz", "stage"],
+      local_variables: ["dist", "px", "py", "pz", "timer", "stage", "eq", "drawn"],
       text: """
       Begin goatmire_attention
       float dist
       float px
       float py
       float pz
+      float timer
       short stage
+      short eq
+      short drawn
 
-      ; All the other NPCs inside the tradehouse, just in case we get some weird
-      ; pathing issues
-      "asha-ammu kutebani"->Disable
-      "clilias pullia"->Disable
-      "general darius"->Disable        ; note: id is "general darius", not "darius"
-      "ertius fulbenus"->Disable
-      "nash gro-khazor"->Disable
-      "snakha gro-marob"->Disable
-      "talms dralor"->Disable
-      "servant arg male"->Disable      ; this one is Utadeek
+      ; Disable a bunch of annoying NPCs that are getting in the way
+      "molvirian palenix"->Disable
+      "maeonius man-llu"->Disable
+      "largakh gro-bulfim"->Disable
+      "abishpulu shand"->Disable
+      "ughash gro-batul"->Disable
 
-      ; stage 0: travelling to the player; 1: AITravel issued; 2: greeting fired
+      ; Hainab should be walking around up near Arvs-Drelen
 
-      if ( stage == 2 )
+      ; stage 0: waiting for the lockpick to come out
+      ; stage 1: lockpick out, running around at a ridiculous speed
+      ; stage 2: lockpick away, spiel window counting down
+      ; stage 3: travelling to the player; 4: greeting fired
+
+      if ( stage == 4 )
           return
       endif
 
+      set eq to ( Player->HasItemEquipped "pick_apprentice_01" )
+      set drawn to ( Player->GetWeaponDrawn )
+
+      ; Needs both: equipping from the menu leaves the pick sheathed, and
+      ; advancing on that alone would let stage 1 end on the very next frame
       if ( stage == 0 )
+          if ( eq == 1 )
+              if ( drawn == 1 )
+                  set stage to 1
+              endif
+          endif
+          return
+      endif
+
+      ; Wait for the pick to be put away with F rather than unequipped from the
+      ; menu — rummaging in the inventory to advance the demo looks like a cheat
+      if ( stage == 1 )
+          if ( drawn == 0 )
+              set timer to 0
+              set stage to 2
+          endif
+          return
+      endif
+
+      ; Hold him back long enough for the spiel to get going, so the cough
+      ; lands as an interruption instead of a second thing happening at once
+      if ( stage == 2 )
+          set timer to ( timer + GetSecondsPassed )
+          if ( timer < #{@spiel_delay} )
+              return
+          endif
           set px to ( Player->GetPos x )
           set py to ( Player->GetPos y )
           set pz to ( Player->GetPos z )
@@ -78,7 +117,7 @@ defmodule Mix.Tasks.Resdayn.ExportDemo do
           "#{@npc}"->SetHello 0
           "#{@npc}"->ForceRun
           "#{@npc}"->AITravel px py pz
-          set stage to 1
+          set stage to 3
           return
       endif
 
@@ -90,7 +129,7 @@ defmodule Mix.Tasks.Resdayn.ExportDemo do
           "#{@npc}"->AIFollow Player 0 0 0 0
           "#{@npc}"->Say "Vo\\d\\m\\Idl_DM001.mp3" "*cough cough*"
           MessageBox "Someone looks like they're trying to get your attention."
-          set stage to 2
+          set stage to 4
       endif
 
       End
@@ -158,7 +197,7 @@ defmodule Mix.Tasks.Resdayn.ExportDemo do
           id: "goatmire_journal_1",
           index: 10,
           content:
-            "I had a conversation with Athal Nerano and he seemed to be aware " <>
+            "I had a conversation with Hainab Lasamsi and he seemed to be aware " <>
               "that he's involved in my Goatmire talk demonstration. But how?"
         }
       ]
