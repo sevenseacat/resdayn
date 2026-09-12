@@ -2,6 +2,7 @@ defmodule Resdayn.Catalog.Export.OverrideTest do
   use Resdayn.IntegrationCase
 
   alias Resdayn.Catalog.Export.Override
+  alias Resdayn.Catalog.Mechanics.Script
 
   describe "create" do
     test "creates an override for a record" do
@@ -110,6 +111,70 @@ defmodule Resdayn.Catalog.Export.OverrideTest do
       assert entry.type == :tool
       assert entry.icon_filename == tool.icon_filename
     end
+
+    test "updating a resource with no name attribute does not raise" do
+      script = Ash.get!(Script, "ahnassiScript", tenant: tenant())
+
+      updated =
+        script
+        |> Ash.Changeset.for_update(:update, %{start_script: true}, tenant: tenant())
+        |> Ash.update!()
+
+      assert updated.start_script == true
+    end
+  end
+
+  describe "exportable extension, creating records" do
+    test "creating a script creates an override" do
+      script = create_script!("goatmire_fast_pick")
+
+      assert {:ok, _override} =
+               Ash.get(Override, [record_id: script.id, resource_type: :script], tenant: tenant())
+    end
+
+    test "a created record belongs to no data file" do
+      script = create_script!("goatmire_no_sources")
+
+      assert script.source_file_ids == []
+      assert script.flags == []
+    end
+
+    test "a created record loads through the override's record calculation" do
+      script = create_script!("goatmire_loadable")
+
+      override =
+        Override
+        |> Ash.get!([record_id: script.id, resource_type: :script], tenant: tenant())
+        |> Ash.load!([:record], tenant: tenant())
+
+      assert override.record.__struct__ == Script
+      assert override.record.text == script.text
+      assert override.record.local_variables == ["stage"]
+    end
+
+    test "creating a record whose editor ID is already imported is rejected" do
+      assert {:error, _} = create_script("ahnassiScript")
+    end
+  end
+
+  defp create_script(id) do
+    Script
+    |> Ash.Changeset.for_create(
+      :create,
+      %{
+        id: id,
+        text: "Begin #{id}\nshort stage\nEnd",
+        local_variables: ["stage"],
+        start_script: true
+      },
+      tenant: tenant()
+    )
+    |> Ash.create()
+  end
+
+  defp create_script!(id) do
+    {:ok, script} = create_script(id)
+    script
   end
 
   describe "record calculation" do

@@ -1,6 +1,17 @@
 defmodule Resdayn.Catalog.Calculations.TypedObject do
+  @moduledoc """
+  Resolves a `{type, id}` pair into the record it names.
+
+  The vocabulary of type atoms differs by caller, so `:type_module` names the
+  module whose `type_to_resource/1` does the lookup. It defaults to
+  `ReferencableObject.Type` — every world reference site speaks that one.
+  Override speaks its own, narrower `ResourceType`, which covers records that
+  are editable rather than placeable.
+  """
   use Ash.Resource.Calculation
   require Ash.Query
+
+  @default_type_module Resdayn.Catalog.World.ReferencableObject.Type
 
   @impl true
   def strict_loads?, do: false
@@ -17,6 +28,7 @@ defmodule Resdayn.Catalog.Calculations.TypedObject do
   @impl true
   def calculate(records, opts, context) do
     {get_type, get_id} = accessors(opts)
+    type_module = Keyword.get(opts, :type_module, @default_type_module)
 
     # Group by object type for efficient batch loading
     typed_objects =
@@ -25,7 +37,7 @@ defmodule Resdayn.Catalog.Calculations.TypedObject do
       |> Enum.group_by(get_type)
       |> Enum.flat_map(fn {type, entries} ->
         object_ids = Enum.map(entries, get_id)
-        resource = Resdayn.Catalog.World.ReferencableObject.Type.type_to_resource(type)
+        resource = type_module.type_to_resource(type)
 
         # The tenant has to be carried across: the resource being resolved is
         # itself preset-scoped, so a bare read would have no schema to look in.

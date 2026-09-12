@@ -3,7 +3,7 @@ defmodule Resdayn.Catalog.Mechanics.Script do
     otp_app: :resdayn,
     domain: Resdayn.Catalog.Mechanics,
     data_layer: AshPostgres.DataLayer,
-    extensions: [Resdayn.Catalog.Importable]
+    extensions: [Resdayn.Catalog.Importable, Resdayn.Catalog.Exportable]
 
   postgres do
     table "scripts"

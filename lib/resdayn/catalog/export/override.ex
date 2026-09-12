@@ -37,7 +37,9 @@ defmodule Resdayn.Catalog.Export.Override do
     calculate :record,
               :struct,
               {Resdayn.Catalog.Calculations.TypedObject,
-               type_field: :resource_type, id_field: :record_id}
+               type_field: :resource_type,
+               id_field: :record_id,
+               type_module: __MODULE__.ResourceType}
   end
 
   identities do

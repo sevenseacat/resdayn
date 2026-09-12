@@ -1,7 +1,8 @@
 defmodule Resdayn.Catalog.Export.Override.ResourceType do
   @types %{
     tool: Resdayn.Catalog.Items.Tool,
-    book: Resdayn.Catalog.Items.Book
+    book: Resdayn.Catalog.Items.Book,
+    script: Resdayn.Catalog.Mechanics.Script
   }
 
   use Ash.Type.Enum, values: Map.keys(@types)
