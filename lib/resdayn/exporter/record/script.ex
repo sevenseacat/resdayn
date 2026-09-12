@@ -15,7 +15,14 @@ defmodule Resdayn.Exporter.Record.Script do
 
   def encode(script, _opts) do
     locals = script.local_variables || []
-    {num_shorts, num_longs, num_floats} = count_variable_types(script.text)
+
+    counts =
+      script.text
+      |> Resdayn.Catalog.Mechanics.Script.declared_locals()
+      |> Enum.frequencies_by(&elem(&1, 0))
+
+    {num_shorts, num_longs, num_floats} =
+      {Map.get(counts, :short, 0), Map.get(counts, :long, 0), Map.get(counts, :float, 0)}
 
     scvr_data = build_scvr(locals)
 
@@ -45,19 +52,4 @@ defmodule Resdayn.Exporter.Record.Script do
   # trailing null terminator. Empty list → empty string (no SCVR subrecord).
   defp build_scvr([]), do: ""
   defp build_scvr(names), do: Enum.map_join(names, <<0>>, & &1) <> <<0>>
-
-  # Count variable declarations by type from the script source.
-  # Matches "short X", "long X", "float X" at the start of a line (with optional whitespace).
-  defp count_variable_types(text) do
-    text
-    |> String.split("\n")
-    |> Enum.reduce({0, 0, 0}, fn line, {s, l, f} ->
-      case String.trim(line) do
-        "short " <> _ -> {s + 1, l, f}
-        "long " <> _ -> {s, l + 1, f}
-        "float " <> _ -> {s, l, f + 1}
-        _ -> {s, l, f}
-      end
-    end)
-  end
 end

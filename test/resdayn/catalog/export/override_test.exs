@@ -149,7 +149,12 @@ defmodule Resdayn.Catalog.Export.OverrideTest do
 
       assert override.record.__struct__ == Script
       assert override.record.text == script.text
-      assert override.record.local_variables == ["stage"]
+    end
+
+    test "local variables are derived from the source, grouped by kind" do
+      script = create_script!("goatmire_locals")
+
+      assert script.local_variables == ["stage", "timer"]
     end
 
     test "creating a record whose editor ID is already imported is rejected" do
@@ -163,8 +168,7 @@ defmodule Resdayn.Catalog.Export.OverrideTest do
       :create,
       %{
         id: id,
-        text: "Begin #{id}\nshort stage\nEnd",
-        local_variables: ["stage"],
+        text: "Begin #{id}\nfloat timer\nshort stage\nEnd",
         start_script: true
       },
       tenant: tenant()
